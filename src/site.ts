@@ -223,10 +223,10 @@ export const products: Product[] = [
       { label: 'Delete your account', href: url('/wallyt/delete-account') },
     ],
     shot: {
-      src: url('/shots/wallyt-light.webp'),
-      dark: url('/shots/wallyt-dark.webp'),
-      width: 640,
-      height: 1386,
+      src: url('/shots/wallyt/home-light.webp'),
+      dark: url('/shots/wallyt/home-dark.webp'),
+      width: 780,
+      height: 1688,
       frame: 'phone',
       alt: 'Wallyt’s home screen for a ski trip group: Cara owes you $202.15, above the trip’s expenses.',
     },
@@ -241,14 +241,13 @@ export const comingSoon = 'Coming soon to Google Play';
 /**
  * The scale of what the studio runs. Checked on 2026-10-04: items are the item
  * pages in both live sitemaps (4,512 and 7,061), commits are the merged history of OSRS/RS3
- * Exchange plus Wallyt's (2,846 and 156), tests are counted test cases across both (4,125 and 908).
+ * Exchange plus Wallyt's (2,846 and 156).
  * Round down when they change, never up.
  */
 export const scale = [
   { value: players, label: 'players have used OSRS Exchange' },
   { value: '11,500+', label: 'items tracked across two games' },
   { value: '3,000+', label: `commits since ${company.since}` },
-  { value: '4,900+', label: 'automated tests' },
 ];
 
 /**

@@ -215,11 +215,16 @@ code,
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
 }
 
 .button:hover {
   border-color: var(--ink);
+}
+
+/* A button gives a little under the press. */
+.button:active {
+  transform: scale(0.97);
 }
 
 .button.primary {
@@ -448,6 +453,8 @@ html {
 @media (min-width: 3000px) {
   html {
     zoom: 1.5;
+    /* Zoom enlarges viewport units too, so a block sized to the screen's height divides by it. */
+    --zoom: 1.5;
   }
 }
 
@@ -586,4 +593,240 @@ html {
 /* Glows behind screens may spread past the page's edges; they never make it scroll sideways. */
 main {
   overflow-x: clip;
+}
+
+/*
+ * Motion. public/site.js marks each [data-reveal] block as it scrolls into view: blocks below the
+ * fold wait a few pixels low and transparent, then settle into place, siblings one after another.
+ * Blocks already on screen when the page opens are never hidden, so nothing flashes, and without
+ * JavaScript or with reduced motion everything is simply there.
+ */
+:root {
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root {
+  /* Past the mark and back, for things that pop into place. */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.reveal-wait {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.reveal-go {
+  transition:
+    opacity 480ms var(--ease),
+    transform 480ms var(--ease);
+  transition-delay: calc(var(--reveal-i, 0) * 55ms);
+}
+
+/* A page's opening lines rise into place one after another: `animation: rise-in … backwards`. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Numbers that count up keep their width while they do. */
+[data-count] {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A phone showing a real screen from an app. The bezel and corner radii are percentages of the
+ * phone's own width, so it keeps its proportions at any size: set a width and nothing else.
+ */
+.device {
+  position: relative;
+  /* Keeps the screen's margin inside the outline as its bezel; without it the top and bottom
+     margins collapse through, the still screen's corners poke out past the outline's, and the film
+     (absolutely placed, so its margin stays) sits a bezel lower than the still. */
+  display: flow-root;
+  width: min(100%, 300px);
+  margin: 0;
+  border-radius: 13% / 6.18%;
+  background: #0d0d0f;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent),
+    0 30px 60px -30px rgb(0 0 0 / 0.45),
+    0 50px 90px -50px color-mix(in srgb, var(--brand, var(--accent)) 70%, transparent);
+}
+
+.device picture {
+  display: block;
+  margin: 2.6%;
+}
+
+.device img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10.97% / 5.07%;
+}
+
+/* The top of a phone, for where only the upper part of a screen is on show. */
+.device-crop {
+  overflow: hidden;
+}
+
+/* A phone can play a film of the app over its still screen: public/site.js starts it on screen. */
+.device video {
+  position: absolute;
+  inset: 0;
+  width: 94.8%;
+  height: auto;
+  margin: 2.6%;
+  border-radius: 10.97% / 5.07%;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.device video.playing {
+  opacity: 1;
+}
+
+/*
+ * A close-up of one piece of an app, lifted off its screen (Piece.astro). Its corners are cut a
+ * little rounder than the app's own, which trims the dimmed page behind a sheet out of the picture.
+ */
+.piece {
+  position: relative;
+  aspect-ratio: var(--ratio);
+}
+
+.piece picture {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.piece img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4.47% / var(--corner);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent),
+    0 24px 48px -20px rgb(0 0 0 / 0.45),
+    0 8px 16px -8px rgb(0 0 0 / 0.2);
+}
+
+/*
+ * A piece with four states (How to split) shows each for a second and a half, as if someone were
+ * tapping through its tabs: a dot lands on the next tab, and that state rises into place. The
+ * fourth hands back to the first, so it goes round without a seam. Nothing moves with reduced
+ * motion, when the first state is the one that shows.
+ */
+.piece.turning picture:not(:first-of-type) {
+  opacity: 0;
+}
+
+.piece .tap {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .piece.turning picture {
+    animation: piece-turn 6.4s calc(var(--i) * 1.6s) infinite backwards;
+  }
+
+  .piece.turning picture:first-of-type {
+    animation-name: piece-turn-first;
+  }
+
+  /* The tabs sit 11.7% down the tallest state, a quarter of the width apart. */
+  .piece .tap {
+    position: absolute;
+    z-index: 1;
+    top: 11.7%;
+    left: 38.6%;
+    display: block;
+    width: 11%;
+    aspect-ratio: 1;
+    margin: -5.5% 0 0 -5.5%;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ink) 24%, transparent);
+    opacity: 0;
+    animation: piece-tap 6.4s infinite;
+  }
+}
+
+/* One state's turn out of four: up into place, held, gone as the next arrives. */
+@keyframes piece-turn {
+  0% { opacity: 0; transform: translateY(1.2%) scale(0.985); }
+  3.5%, 25% { opacity: 1; transform: none; }
+  28.5%, 100% { opacity: 0; transform: none; }
+}
+
+/* The first state is already up when the page opens, and comes back as the fourth leaves. */
+@keyframes piece-turn-first {
+  0%, 25% { opacity: 1; transform: none; }
+  28.5%, 96.4% { opacity: 0; transform: translateY(1.2%) scale(0.985); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* The finger: on Exact, Percent, Shares and Equally in turn, just before each state changes. */
+@keyframes piece-tap {
+  0%, 20% { left: 38.6%; opacity: 0; transform: scale(0.6); }
+  22.5% { left: 38.6%; opacity: 1; transform: scale(1); }
+  27%, 45% { left: 38.6%; opacity: 0; transform: scale(1.5); }
+  45.01% { left: 61.4%; opacity: 0; transform: scale(0.6); }
+  47.5% { left: 61.4%; opacity: 1; transform: scale(1); }
+  52%, 70% { left: 61.4%; opacity: 0; transform: scale(1.5); }
+  70.01% { left: 84.1%; opacity: 0; transform: scale(0.6); }
+  72.5% { left: 84.1%; opacity: 1; transform: scale(1); }
+  77%, 95% { left: 84.1%; opacity: 0; transform: scale(1.5); }
+  95.01% { left: 15.9%; opacity: 0; transform: scale(0.6); }
+  97.5% { left: 15.9%; opacity: 1; transform: scale(1); }
+  100% { left: 15.9%; opacity: 0; transform: scale(1.4); }
+}
+
+/* An icon in a tinted rounded square (Icon.astro's `tile`), the mark beside a point or a heading. */
+.icon {
+  flex: none;
+}
+
+.icon-tile {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  transition:
+    transform 300ms var(--ease),
+    background-color 200ms ease;
+}
+
+.icon-tile.lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+/* An icon pops as its block settles into view. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-go > .icon-tile,
+  .reveal-go > :is(h3, .words) > .icon-tile {
+    animation: tile-pop 520ms calc(var(--reveal-i, 0) * 55ms + 120ms) var(--spring) backwards;
+  }
+}
+
+@keyframes tile-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-12deg);
+  }
+}
+
+/* A point's icon tips a little when the point is under the pointer. */
+:is(li, a, .head):hover > .icon-tile,
+:is(li, a):hover > :is(h3, .words) > .icon-tile {
+  transform: rotate(-6deg) scale(1.06);
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg));
 }

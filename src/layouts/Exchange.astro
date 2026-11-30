@@ -3,6 +3,9 @@
 // page, and src/exchange.ts fills in what each game's page says.
 import Base from './Base.astro';
 import ProductHero from '../components/ProductHero.astro';
+import ExchangeArt from '../components/ExchangeArt.astro';
+import Screen from '../components/Screen.astro';
+import Pins from '../components/Pins.astro';
 import SectionHead from '../components/SectionHead.astro';
 import FeatureGrid from '../components/FeatureGrid.astro';
 import Plans from '../components/Plans.astro';
@@ -20,6 +23,42 @@ const x = exchange(Astro.props.slug);
 const p = x.product;
 const checked = new Date(`${premium.checked}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const arrow = 'M7 17 17 7M8 7h9v9';
+const osrs = Astro.props.slug === 'osrs-exchange';
+const game = osrs ? 'Old School RuneScape' : 'RuneScape 3';
+const shot = (name: string) => url(`/shots/exchange/${osrs ? 'osrs' : 'rs3'}-${name}.webp`);
+// The page's opening screen is one item's price chart. These say what a newcomer is looking at.
+const heroPins = [
+  { x: 33, y: 9.5, text: 'One item from the game', left: true },
+  { x: 60, y: 42, text: 'What it has sold for, hour by hour' },
+  { x: 87, y: 31, text: 'The gap between the lines is profit', left: true },
+  { x: 27, y: 88, text: 'How many changed hands each day' },
+];
+// The idea behind the site, for someone who has never played: three steps, each with a picture.
+const idea = [
+  {
+    title: 'A game with its own stock market',
+    body: `${game} is an online game. Whatever players find or make, they sell to each other on its Grand Exchange, and the prices move all day.`,
+    shot: { src: shot('table'), alt: `A list of items from ${game} with the price each is selling for.`, at: '0% 0%', zoom: 190 },
+    pins: [
+      { x: 34, y: 30, text: 'Things players trade' },
+      { x: 72, y: 62, text: 'What each one costs', left: true },
+    ],
+  },
+  {
+    title: 'Buy low, sell high',
+    body: 'Players call it flipping. Buy an item at its low price, sell it at its high one, and keep the difference, less the game’s 2% tax on the sale.',
+    draw: 'A flip as a sum: buy Dragon bones for 3,725, sell for 3,812, pay 76 in tax and keep 11 on each, which is 82,500 gp on the 7,500 you can buy.',
+  },
+  {
+    title: `${p.name} does the sums`,
+    body: 'It reads the live price of every item and works out the profit on each, after tax, so you know what’s worth buying before you spend a coin.',
+    shot: { src: shot('item'), alt: `${p.name}’s page for one item: what it costs, what it sells for and the profit on each.`, at: '0% 12%', zoom: 150 },
+    pins: [
+      { x: 64, y: 25, text: 'Profit, worked out', left: true },
+      { x: 30, y: 53, text: 'Live buy and sell prices' },
+    ],
+  },
+];
 ---
 
 <Base
@@ -45,13 +84,44 @@ const arrow = 'M7 17 17 7M8 7h9v9';
   <ProductHero product={p}>
     <Fragment slot="lede">{x.lede}</Fragment>
     <Fragment slot="actions">
-      <a class="button primary" href={x.site} rel="noopener">
+      <a class="button primary open" href={x.site} rel="noopener">
         Open {x.host}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={arrow} /></svg>
       </a>
       <a class="button" href="#pricing">What Premium costs</a>
     </Fragment>
+    <div class="hero-shot" slot="screen">
+      <Screen product={p} eager href={p.shot.url} sizes="(min-width: 3000px) 2100px, (min-width: 1100px) min(1400px, 72vw), 100vw" />
+      {osrs && <Pins pins={heroPins} now min={640} />}
+    </div>
   </ProductHero>
+
+  <section class="wrap section" id="idea" aria-labelledby="idea-title">
+    <SectionHead title="Never played? Here’s the whole idea." id="idea-title">
+      Three steps, and the rest of this page will make sense.
+    </SectionHead>
+    <ol class="idea">
+      {
+        idea.map((step, i) => (
+          <li data-reveal style={`--stagger: ${i * 0.6}s`}>
+            <div class="picture">
+              {step.shot ? (
+                <>
+                  <img src={step.shot.src} alt={step.shot.alt} width="1400" height="876" loading="lazy" decoding="async" style={`width:${step.shot.zoom}%; object-position:${step.shot.at}`} />
+                  <Pins pins={step.pins!} />
+                </>
+              ) : (
+                <ExchangeArt kind="flip" label={step.draw} />
+              )}
+            </div>
+            <p class="count">0{i + 1}</p>
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
 
   <section class="wrap section" id="uses" aria-labelledby="uses-title">
     <SectionHead title="What players use it for" id="uses-title">
@@ -106,6 +176,114 @@ const arrow = 'M7 17 17 7M8 7h9v9';
 <style>
   .section {
     padding-top: clamp(96px, 12vw, 160px);
+  }
+
+  /* The way in, made the loudest thing at the top of the page. */
+  .button.primary.open {
+    height: 52px;
+    padding: 0 24px;
+    border-color: transparent;
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent),
+      0 14px 34px -12px var(--accent);
+    transition:
+      transform 200ms var(--ease),
+      box-shadow 200ms ease;
+  }
+
+  .button.primary.open:hover {
+    border-color: transparent;
+    background: var(--accent);
+    transform: translateY(-2px);
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent),
+      0 20px 40px -12px var(--accent);
+  }
+
+  .open svg {
+    transition: transform 200ms var(--ease);
+  }
+
+  .open:hover svg {
+    transform: translate(2px, -2px);
+  }
+
+  /* The opening screen, with the notes pinned on it. */
+  .hero-shot {
+    position: relative;
+  }
+
+  /* The idea in three steps: a picture over a number, a title and two sentences. */
+  .idea {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 2vw, 24px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .idea li {
+    overflow: hidden;
+    padding-bottom: 24px;
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+
+  .picture {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border-bottom: 1px solid var(--rule);
+    background: #0b0b0c;
+  }
+
+  .picture img {
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .idea :is(.count, h3, p) {
+    margin: 0;
+    padding-inline: 22px;
+  }
+
+  .idea .count {
+    padding-top: 20px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--accent);
+  }
+
+  .idea h3 {
+    padding-top: 6px;
+    font-size: clamp(18px, 1.6vw, 21px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .idea h3 + p {
+    padding-top: 6px;
+    font-size: 15.5px;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 860px) {
+    .idea {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .picture {
+      aspect-ratio: 16 / 10;
+    }
   }
 
   .billing {

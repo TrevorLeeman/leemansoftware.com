@@ -1,0 +1,340 @@
+---
+// Why settling up takes fewer payments, drawn: the dinner and the taxi from the page's third step.
+// On the left, the debts as each expense leaves them; on the right, the one payment Wallyt asks
+// for. Each person's total is written under their name and is the same in both.
+//
+// The sums: Ana paid a $60 dinner and Ben a $30 taxi, each split three ways. So Ben and Cara owe
+// Ana $20 each for dinner, and Ana and Cara owe Ben $10 each for the taxi: four debts. Overall Ana
+// is owed $30, Ben is even and Cara owes $30, which one payment settles: Cara pays Ana $30.
+
+import Icon from './Icon.astro';
+
+type Arrow = { d: string; label: string; x: number; y: number; anchor: 'start' | 'middle' | 'end' };
+
+const people = [
+  { name: 'Ana', net: 'is owed $30', x: 160, y: 56, tx: 194, ty: 51, anchor: 'start' },
+  { name: 'Ben', net: 'is even', x: 56, y: 188, tx: 56, ty: 228, anchor: 'middle' },
+  { name: 'Cara', net: 'owes $30', x: 264, y: 188, tx: 264, ty: 228, anchor: 'middle' },
+] as const;
+
+// Every debt the two expenses leave, payer to receiver.
+const debts: Arrow[] = [
+  { d: 'M67.8 161.7 135.9 75.2', label: '$20', x: 88, y: 112, anchor: 'end' },
+  { d: 'M148.2 82.3 80.1 168.7', label: '$10', x: 126, y: 138, anchor: 'start' },
+  { d: 'M246.7 166 178.6 79.6', label: '$20', x: 224, y: 116, anchor: 'start' },
+  { d: 'M236 188H86', label: '$10', x: 161, y: 180, anchor: 'middle' },
+];
+
+// The one payment that leaves everyone where the four would.
+const payment: Arrow[] = [{ d: 'M246.7 166 178.6 79.6', label: '$30', x: 226, y: 116, anchor: 'start' }];
+
+const views = [
+  { key: 'before', count: '4 debts', caption: 'Expense by expense', arrows: debts },
+  { key: 'after', count: '1 payment', caption: 'With Wallyt', arrows: payment },
+];
+---
+
+<figure class="settle" data-reveal="mark" aria-labelledby="settle-caption">
+  <div class="paid">
+    <p class="label">what was paid</p>
+    <ul>
+      <li><Icon name="utensils" tile="md" /><span class="what">Dinner</span><span class="amount">$60</span><span class="who">Ana paid · split 3 ways</span></li>
+      <li><Icon name="car-taxi-front" tile="md" /><span class="what">Taxi</span><span class="amount">$30</span><span class="who">Ben paid · split 3 ways</span></li>
+    </ul>
+  </div>
+
+  <div class="views">
+    {
+      views.map((v) => (
+        <div class:list={['view', v.key]}>
+          <p class="tally">
+            <strong>{v.count}</strong>
+            <span>{v.caption}</span>
+          </p>
+          <svg viewBox="0 0 320 244" role="img" aria-label={v.key === 'before' ? 'Four debts: Ben owes Ana $20, Cara owes Ana $20, Ana owes Ben $10 and Cara owes Ben $10.' : 'One payment: Cara pays Ana $30. Ben pays nobody.'}>
+            <defs>
+              <marker id={`tip-${v.key}`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M1 1 9 5 1 9" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </marker>
+            </defs>
+            {v.arrows.map((a, i) => (
+              <g class="debt" style={`--i: ${i}`}>
+                <path d={a.d} pathLength="1" marker-end={`url(#tip-${v.key})`} />
+                <text x={a.x} y={a.y} text-anchor={a.anchor}>{a.label}</text>
+              </g>
+            ))}
+            {people.map((p) => (
+              <g class:list={['person', { even: v.key === 'after' && p.name === 'Ben' }]}>
+                <circle cx={p.x} cy={p.y} r="22" />
+                <text class="initial" x={p.x} y={p.y + 5} text-anchor="middle">{p.name[0]}</text>
+                <text class="name" x={p.tx} y={p.ty} text-anchor={p.anchor}>{p.name}</text>
+                <text class="net" x={p.tx} y={p.ty + 15} text-anchor={p.anchor}>{p.net}</text>
+              </g>
+            ))}
+          </svg>
+        </div>
+      ))
+    }
+    <span class="becomes" aria-hidden="true"><Icon name="arrow-right" size={22} /></span>
+  </div>
+
+  <figcaption id="settle-caption">
+    Four debts become one payment, and nobody’s total moves: Ana is still owed $30, Ben is still
+    even, and Cara still owes $30.
+  </figcaption>
+</figure>
+
+<style>
+  /* Straight on the page, ruled above and below, rather than boxed. */
+  .settle {
+    margin: clamp(40px, 5vw, 64px) 0 0;
+    padding: clamp(18px, 2.4vw, 32px) 0;
+    border-block: 1px solid var(--rule);
+  }
+
+  .paid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding-bottom: clamp(18px, 2.4vw, 28px);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .paid ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .paid li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px 7px 7px;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--bg);
+    font-size: 14px;
+  }
+
+  .what {
+    font-weight: 600;
+  }
+
+  .amount {
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  .who {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .views {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(32px, 6vw, 96px);
+    padding-top: clamp(20px, 2.6vw, 32px);
+  }
+
+  .view {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+  }
+
+  .tally {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    margin: 0;
+  }
+
+  .tally strong {
+    font-size: clamp(24px, 2.6vw, 34px);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+
+  .after .tally strong {
+    color: var(--accent);
+  }
+
+  .tally span {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .view svg {
+    width: min(100%, 380px);
+    height: auto;
+    overflow: visible;
+    font-family: var(--sans);
+  }
+
+  /* The arrow between the two drawings. */
+  .becomes {
+    position: absolute;
+    top: 58%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--muted);
+    transform: translate(-50%, -50%);
+  }
+
+  .person circle {
+    fill: var(--bg);
+    stroke: var(--rule-strong);
+    stroke-width: 1.5;
+  }
+
+  .initial {
+    font-size: 15px;
+    font-weight: 600;
+    fill: var(--ink);
+  }
+
+  .name {
+    font-size: 13.5px;
+    font-weight: 600;
+    fill: var(--ink);
+  }
+
+  .net {
+    font-family: var(--mono);
+    font-size: 11px;
+    fill: var(--muted);
+  }
+
+  /* Ben, with nothing to pay and nothing coming, steps back. */
+  .even circle {
+    stroke-dasharray: 3 4;
+  }
+
+  .even .initial,
+  .even .name {
+    fill: var(--muted);
+  }
+
+  .debt path {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+  }
+
+  .debt text {
+    font-family: var(--mono);
+    font-size: 12px;
+    fill: var(--ink-soft);
+  }
+
+  marker path {
+    stroke: var(--muted);
+  }
+
+  .after .debt path {
+    stroke: var(--accent);
+    stroke-width: 2.5;
+  }
+
+  .after marker path {
+    stroke: var(--accent);
+  }
+
+  .after .debt text {
+    font-size: 15px;
+    font-weight: 600;
+    fill: var(--accent);
+  }
+
+  figcaption {
+    max-width: 44em;
+    margin: clamp(16px, 2vw, 24px) auto 0;
+    font-size: 14.5px;
+    color: var(--ink-soft);
+    text-align: center;
+    text-wrap: pretty;
+  }
+
+  /*
+   * Once the drawing scrolls into view it plays, and plays again every six seconds: the four debts
+   * are drawn in quick succession, the arrow between the two drawings pops, the one payment that
+   * replaces them is drawn, and after a pause everything lifts away to start over. Each line keeps
+   * its own place in the round, so they leave in the order they came.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .settle:not(.is-seen) :is(.debt, .becomes) {
+      opacity: 0;
+    }
+
+    .settle.is-seen .debt {
+      animation: debt-round 6s calc(var(--i) * 150ms + 150ms) var(--ease) infinite backwards;
+    }
+
+    .settle.is-seen .debt path {
+      animation: debt-draw 6s calc(var(--i) * 150ms + 150ms) var(--ease) infinite backwards;
+    }
+
+    .settle.is-seen .after .debt,
+    .settle.is-seen .after .debt path {
+      animation-delay: 1200ms;
+    }
+
+    .settle.is-seen .becomes {
+      animation: becomes-round 6s 950ms var(--spring) infinite backwards;
+    }
+  }
+
+  @keyframes debt-round {
+    0% { opacity: 0; }
+    3%, 86% { opacity: 1; }
+    91%, 100% { opacity: 0; }
+  }
+
+  @keyframes debt-draw {
+    0% { stroke-dashoffset: 1; }
+    7%, 91% { stroke-dashoffset: 0; }
+    91.1%, 100% { stroke-dashoffset: 1; }
+  }
+
+  @keyframes becomes-round {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+    5%, 84% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    89%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+  }
+
+  @media (max-width: 700px) {
+    .views {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 56px;
+    }
+
+    .becomes {
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+
+    @keyframes becomes-round {
+      0% { opacity: 0; transform: translate(-50%, -50%) rotate(90deg) scale(0.5); }
+      5%, 84% { opacity: 1; transform: translate(-50%, -50%) rotate(90deg) scale(1); }
+      89%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(90deg) scale(0.8); }
+    }
+  }
+</style>

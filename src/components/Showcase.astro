@@ -1,0 +1,161 @@
+---
+// A section that shows the app beside what it says about it: the words in one column, the app in
+// the other. Two screens stand as a pair of phones, the second a step lower. One screen stands
+// alone in the middle, with room either side for the page to float close-ups over it (the `over`
+// slot, which the page positions). Rows alternate sides down the page.
+import Phone from './Phone.astro';
+
+interface Props {
+  /** One screen or two, front one first, each with what it shows. */
+  shots: { name: string; alt: string }[];
+  /** Puts the phones on the left. */
+  flip?: boolean;
+}
+
+const { shots, flip = false } = Astro.props;
+---
+
+<div class:list={['showcase', { flip }]}>
+  <div class="words"><slot /></div>
+  <div class:list={['stage', { solo: shots.length === 1 }]} data-reveal="mark">
+    {shots.map((s) => <Phone shot={s.name} alt={s.alt} />)}
+    <slot name="over" />
+  </div>
+</div>
+
+<style>
+  .showcase {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    gap: clamp(40px, 6vw, 104px);
+  }
+
+  .flip {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+
+  .flip > .stage {
+    order: -1;
+  }
+
+  /* The section's heading sits closer to its points here than it does over a full-width grid. */
+  .words :global(.head) {
+    margin-bottom: clamp(20px, 2.4vw, 28px);
+  }
+
+  .stage {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 270px));
+    align-items: start;
+    justify-content: center;
+    gap: clamp(16px, 2.6vw, 36px);
+    padding-block: clamp(8px, 2vw, 24px);
+  }
+
+  .stage::before,
+  .stage::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .stage::before {
+    inset: -6% -10%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 30%, transparent), transparent);
+    filter: blur(28px);
+    opacity: 0.7;
+  }
+
+  .stage::after {
+    inset: -8% -10%;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(closest-side, #000 40%, transparent);
+    -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent);
+  }
+
+  .stage > :global(.device) {
+    width: 100%;
+  }
+
+  .stage > :global(.device:nth-child(2)) {
+    margin-top: clamp(36px, 5vw, 72px);
+  }
+
+  /* One phone, in the middle of a stage wide enough for close-ups to hang off either side. */
+  .solo {
+    grid-template-columns: minmax(0, 54%);
+    min-height: 0;
+  }
+
+  .stage > :global(.piece) {
+    position: absolute;
+    z-index: 1;
+  }
+
+  /* The pair rises into place as the row scrolls into view, the second phone a beat behind. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .stage:not(.is-seen) > :global(.device) {
+      opacity: 0;
+      transform: translateY(40px) scale(0.97);
+    }
+
+    .stage > :global(.device) {
+      transition:
+        opacity 560ms var(--ease),
+        transform 560ms var(--ease);
+    }
+
+    .stage > :global(.device:nth-child(2)) {
+      transition-delay: 110ms;
+    }
+
+    /* Close-ups arrive after the phone, one at a time, then drift a little where they hang. */
+    :global(.js) .stage:not(.is-seen) > :global(.piece) {
+      opacity: 0;
+      scale: 0.9;
+      translate: 0 24px;
+    }
+
+    .stage > :global(.piece) {
+      transition:
+        opacity 420ms var(--ease),
+        scale 560ms var(--spring),
+        translate 560ms var(--spring);
+      transition-delay: 260ms;
+      animation: piece-drift 4.4s ease-in-out infinite alternate;
+    }
+
+    .stage > :global(.piece ~ .piece) {
+      transition-delay: 400ms;
+      animation-delay: -2.2s;
+    }
+  }
+
+  @keyframes piece-drift {
+    from {
+      transform: translateY(-6px) rotate(-0.4deg);
+    }
+
+    to {
+      transform: translateY(6px) rotate(0.4deg);
+    }
+  }
+
+  @media (max-width: 899px) {
+    .showcase,
+    .flip {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 44px;
+    }
+
+    .flip > .stage {
+      order: 0;
+    }
+  }
+</style>

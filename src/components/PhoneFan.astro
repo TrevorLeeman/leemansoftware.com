@@ -1,0 +1,131 @@
+---
+// Three phones fanned out, for the top of an app's page: the screen you open the app on in front,
+// two more tucked behind it. They open like a hand of cards when the page loads.
+import Phone from './Phone.astro';
+
+interface Props {
+  /** The screens, left to right. The middle one sits in front and carries the description. */
+  shots: [string, string, string];
+  alt: string;
+  /** A film for the front phone to play (see Phone). */
+  film?: string;
+}
+
+const { shots, alt, film } = Astro.props;
+---
+
+<div class="fan">
+  <Phone shot={shots[0]} class="side left" eager />
+  <Phone shot={shots[2]} class="side right" eager />
+  <Phone shot={shots[1]} class="front" alt={alt} film={film} eager />
+</div>
+
+<style>
+  /*
+   * A soft light in the product's color and a faint grid sit behind the phones, fading out around
+   * them, the same stage the home page gives each product's screen.
+   */
+  .fan {
+    position: relative;
+    isolation: isolate;
+    width: clamp(300px, 40vw, 560px);
+    aspect-ratio: 1 / 1.04;
+  }
+
+  .fan::before,
+  .fan::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .fan::before {
+    inset: -8% -14%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 34%, transparent), transparent);
+    filter: blur(28px);
+    opacity: 0.75;
+  }
+
+  .fan::after {
+    inset: -10% -16%;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(closest-side, #000 35%, transparent);
+    -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent);
+  }
+
+  .fan :global(.device) {
+    position: absolute;
+    top: 0;
+    left: 27.5%;
+    width: 45%;
+    transition: transform 600ms var(--ease);
+  }
+
+  .fan :global(.left) {
+    transform: translate(-62%, 7%) rotate(-8deg) scale(0.88);
+  }
+
+  .fan :global(.right) {
+    transform: translate(62%, 7%) rotate(8deg) scale(0.88);
+  }
+
+  /* Reaching for the phones spreads them a little further. */
+  @media (hover: hover) {
+    .fan:hover :global(.left) {
+      transform: translate(-68%, 6%) rotate(-10deg) scale(0.9);
+    }
+
+    .fan:hover :global(.right) {
+      transform: translate(68%, 6%) rotate(10deg) scale(0.9);
+    }
+
+    .fan:hover :global(.front) {
+      transform: translateY(-1.5%);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .fan :global(.front) {
+      animation: fan-front 620ms var(--ease) backwards;
+    }
+
+    .fan :global(.left) {
+      animation: fan-left 760ms 110ms var(--spring) backwards;
+    }
+
+    .fan :global(.right) {
+      animation: fan-right 760ms 110ms var(--spring) backwards;
+    }
+  }
+
+  @keyframes fan-front {
+    from {
+      opacity: 0;
+      transform: translateY(8%) scale(0.96);
+    }
+  }
+
+  @keyframes fan-left {
+    from {
+      opacity: 0;
+      transform: translate(0, 10%) rotate(0deg) scale(0.88);
+    }
+  }
+
+  @keyframes fan-right {
+    from {
+      opacity: 0;
+      transform: translate(0, 10%) rotate(0deg) scale(0.88);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .fan {
+      justify-self: center;
+      width: min(92vw, 440px);
+    }
+  }
+</style>

@@ -1,0 +1,1400 @@
+---
+// What an Exchange tool does, drawn rather than photographed: a price table that sorts itself by
+// profit, a chart that draws its line, a recipe that works out its margin, an alert that fires
+// when a price gets there, the Coffer's 105%, and a favourite that follows you to your phone.
+// `board` is the wide one for the top of the page: the table beside the chart, in a browser bar.
+//
+// Each drawing makes its move once every several seconds and then rests, and the cards are
+// staggered, so the page is never all moving at once. With reduced motion, or before the script
+// marks a card as seen, a drawing simply shows its finished state. The figures are made up to
+// show how a tool reads; live prices are on the site itself.
+//
+// Everything is sized in em from the drawing's own width (a container unit), so a drawing keeps
+// its proportions in a narrow card and across the full page.
+
+import { url } from '../url';
+
+interface Props {
+  kind: 'board' | 'table' | 'item' | 'recipes' | 'alerts' | 'coffer' | 'sync' | 'flip';
+  /** What the drawing shows, for someone who can't see it. Leave out inside another drawing. */
+  label?: string;
+  /** The site's address, for the board's browser bar. */
+  host?: string;
+}
+
+const { kind, label, host } = Astro.props;
+// Items are drawn with their own pictures from the game the page is about (public/items).
+const game = Astro.url.pathname.includes('rs3-exchange') ? 'rs3' : 'osrs';
+const site = game === 'rs3' ? 'RS3 Exchange' : 'OSRS Exchange';
+const slug = (name: string) => name.toLowerCase().replace(/\s+/g, '-');
+const have: Record<string, string[]> = {
+  osrs: ['abyssal-whip', 'dragon-bones', 'nature-rune', 'twisted-bow'],
+  rs3: ['dragon-bones', 'nature-rune'],
+};
+const icon = (name: string) => (have[game].includes(slug(name)) ? url(`/items/${game}-${slug(name)}.png`) : null);
+const detail = (name: string) => url(`/items/${game}-${slug(name)}-detail.webp`);
+const avatar = url(`/products/${game}-exchange.webp`);
+// Simple Icons' Discord mark (public/services/discord.svg).
+const discord =
+  'M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z';
+const favourites = game === 'rs3' ? ['Dragon bones', 'Nature rune'] : ['Abyssal whip', 'Dragon bones', 'Twisted bow'];
+
+// Margins are what's left after the Grand Exchange's 2% tax on the sale.
+const rows = [
+  { name: 'Abyssal whip', hue: 12, buy: '1,482,000', sell: '1,540,000', margin: '27,200', vol: '14k', bar: 100, from: 2 },
+  { name: 'Ranarr seed', hue: 140, buy: '38,210', sell: '39,980', margin: '971', vol: '61k', bar: 64, from: -1 },
+  { name: 'Rune platebody', hue: 190, buy: '38,100', sell: '39,200', margin: '316', vol: '22k', bar: 46, from: 1 },
+  { name: 'Dragon bones', hue: 40, buy: '2,412', sell: '2,520', margin: '58', vol: '1.9m', bar: 30, from: -2 },
+  { name: 'Cannonball', hue: 260, buy: '182', sell: '190', margin: '5', vol: '48m', bar: 16, from: 0 },
+];
+const line = 'M0 86 C18 84 26 70 40 72 S64 92 80 80 S104 44 122 50 S150 74 168 60 S196 22 214 30 S244 52 262 36 S296 14 320 18';
+---
+
+<div class:list={['xart', kind]} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
+  <div class="in">
+    {
+      kind === 'board' && (
+        <>
+          <div class="chrome">
+            <i /><i /><i />
+            <span class="address">{host}</span>
+            <span class="live"><b />Live prices</span>
+          </div>
+          <div class="panes">
+            <Astro.self kind="table" />
+            <Astro.self kind="item" />
+          </div>
+        </>
+      )
+    }
+
+    {
+      kind === 'table' && (
+        <>
+          <div class="thead">
+            <span>Item</span>
+            <span>Buy</span>
+            <span>Sell</span>
+            <span class="sorted">Profit ▾</span>
+          </div>
+          {rows.map((r, i) => (
+            <div class="row" style={`--from:${r.from}; --i:${i}; --hue:${r.hue}; --bar:${r.bar}%`}>
+              <span class="name"><i />{r.name}</span>
+              <span>{r.buy}</span>
+              <span>{r.sell}</span>
+              <span class="gain"><b />+{r.margin}</span>
+            </div>
+          ))}
+        </>
+      )
+    }
+
+    {
+      kind === 'item' && (
+        <>
+          <div class="quote">
+            <span class="name"><img class="pic" src={icon('Dragon bones')} alt="" width="30" height="24" />Dragon bones</span>
+            <strong>2,520</strong>
+            <em>+3.1%</em>
+          </div>
+          <div class="ranges"><span>1D</span><span>1W</span><span class="on">1M</span><span>1Y</span></div>
+          <svg viewBox="0 0 320 104" preserveAspectRatio="none">
+            <path class="fill" d={`${line} L320 104 L0 104 Z`} />
+            <path class="stroke" d={line} />
+          </svg>
+          <span class="tip">2,520 gp</span>
+        </>
+      )
+    }
+
+    {
+      kind === 'recipes' && (
+        <>
+          <div class="who"><span>RuneScape name</span><b>your name</b><em>Smithing 62</em></div>
+          <div class="recipe can">
+            <span class="name" style="--hue:205"><i />Steel bar</span>
+            <span class="to">→</span>
+            <span class="name" style="--hue:260"><i />Cannonball ×4</span>
+            <span class="gain">+268</span>
+            <span class="mark">✓</span>
+          </div>
+          <div class="recipe can two">
+            <span class="name" style="--hue:30"><i />Mithril bar ×3</span>
+            <span class="to">→</span>
+            <span class="name" style="--hue:215"><i />Mithril platelegs</span>
+            <span class="gain">+141</span>
+            <span class="mark">✓</span>
+          </div>
+          <div class="recipe cannot">
+            <span class="name" style="--hue:190"><i />Runite bar ×5</span>
+            <span class="to">→</span>
+            <span class="name" style="--hue:190"><i />Rune platebody</span>
+            <span class="gain">level 99</span>
+          </div>
+        </>
+      )
+    }
+
+    {
+      kind === 'alerts' && (
+        <>
+          <div class="alert">
+            <p class="alert-item"><img class="pic" src={icon('Nature rune')} alt="" width="30" height="30" />Nature rune</p>
+            <p class="alert-rule">Notify me when the price is at or below <b>153 gp</b></p>
+            <div class="alert-track">
+              <span>Target<b>≤ 153 gp</b></span>
+              <span class="now">Price now<b><i class="was">167 gp</i><i class="hit">153 gp</i></b></span>
+              <span class="rail"><i class="mark" /><i class="dot" /></span>
+            </div>
+            <div class="via">
+              <span>Notify via</span>
+              <i class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d={discord} /></svg>Discord<b>✓</b></i>
+              <i class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>Email<b>✓</b></i>
+            </div>
+          </div>
+          <div class="sent">
+            <div class="note dm">
+              <p class="from"><img src={avatar} alt="" width="22" height="22" /><b>{site}</b><em>APP</em><small>Discord · now</small></p>
+              <div class="embed">
+                <div>
+                  <b>Nature rune: Price dropped to 153 gp</b>
+                  <span>Instabuy <b>153</b> · Instasell <b>150</b></span>
+                </div>
+                <img src={detail('Nature rune')} alt="" width="48" height="48" />
+              </div>
+            </div>
+            <div class="note mail">
+              <p class="from">
+                <span class="env"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg></span>
+                <b>{site}</b><small>Email · now</small>
+              </p>
+              <p class="subject">Price Alert: Nature rune</p>
+              <p class="preview">Price at or below 153 gp</p>
+            </div>
+          </div>
+        </>
+      )
+    }
+
+    {
+      kind === 'coffer' && (
+        <>
+          <span class="name" style="--hue:12"><i />Sacrifice: Dragon chainbody</span>
+          <div class="meter pay"><span>Costs you</span><i /><b>96,500</b></div>
+          <div class="meter credit"><span>Coffer counts</span><i /><b>105,000</b></div>
+          <p class="saved"><b>8,500 gp</b> saved on this one</p>
+        </>
+      )
+    }
+
+    {
+      kind === 'flip' && (
+        <>
+          <span class="name"><img class="pic" src={icon('Dragon bones')} alt="" width="30" height="24" />Dragon bones</span>
+          <div class="sum"><span>Buy one for</span><b>3,725</b></div>
+          <div class="sum"><span>Sell it for</span><b>3,812</b></div>
+          <div class="sum tax"><span>The game’s 2% tax</span><b>−76</b></div>
+          <div class="sum keep"><span>You keep</span><b>+11</b></div>
+          <p class="saved"><b>+82,500 gp</b> on the 7,500 you can buy</p>
+        </>
+      )
+    }
+
+    {
+      kind === 'sync' && (
+        <>
+          <figure class="laptop">
+            <div class="lid">
+              <p class="urlbar"><i /><i /><i /><span>{game}.exchange</span></p>
+              <p class="list-name">Favourites</p>
+              {favourites.map((n, i) => (
+                <span class:list={['fav-row', { fav: i === 1 }]}>
+                  <img class="pic" src={icon(n)} alt="" width="30" height="30" />{n}<b>★</b>
+                  {i === 1 && <i class="pointer" />}
+                </span>
+              ))}
+            </div>
+            <div class="base" />
+            <figcaption>Laptop</figcaption>
+          </figure>
+          <span class="link"><i /><i /><i /></span>
+          <figure class="handset">
+            <div class="glass">
+              <i class="island" />
+              <p class="list-name">Favourites</p>
+              {favourites.map((n, i) => (
+                <span class:list={['fav-row', { fav: i === 1 }]}><img class="pic" src={icon(n)} alt="" width="30" height="30" />{n}<b>★</b></span>
+              ))}
+            </div>
+            <figcaption>Phone</figcaption>
+          </figure>
+        </>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .xart {
+    --panel: #141417;
+    --line: rgb(255 255 255 / 0.09);
+    --text: #ededef;
+    --soft: #9b9ba3;
+    --up: #4ade80;
+    --hot: var(--brand-dark, #818cf8);
+    /* How long one turn of a drawing lasts: a move, then a long rest. */
+    --turn: 9s;
+    container-type: inline-size;
+    width: 100%;
+    height: 100%;
+    background:
+      radial-gradient(80% 90% at 50% 0%, color-mix(in srgb, var(--hot) 16%, transparent), transparent 70%),
+      #0b0b0c;
+    color: var(--text);
+    font-family: var(--sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Inside the board a drawing is a pane, not a card. */
+  .xart .xart {
+    container-type: normal;
+    background: none;
+  }
+
+  .in {
+    position: relative;
+    display: grid;
+    align-content: center;
+    gap: 0.9em;
+    height: 100%;
+    padding: 2em 2.2em;
+    font-size: clamp(8px, 2.5cqw, 15px);
+  }
+
+  .xart .xart .in {
+    font-size: 1em;
+    padding: 0;
+  }
+
+  .name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    min-width: 0;
+    font-weight: 550;
+    white-space: nowrap;
+  }
+
+  /* An item's icon, as a tile in its own color. */
+  .name > i {
+    flex: none;
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 0.38em;
+    background: linear-gradient(140deg, hsl(var(--hue) 70% 62%), hsl(var(--hue) 60% 38%));
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  }
+
+  .gain {
+    color: var(--up);
+    font-weight: 600;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .stroke {
+    fill: none;
+    stroke: var(--hot);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* The table: every item, sorted by what a flip makes. */
+  .thead,
+  .row {
+    display: grid;
+    grid-template-columns: 2.1fr 1.15fr 1.15fr 1.5fr;
+    align-items: center;
+    gap: 1em;
+  }
+
+  .thead {
+    padding: 0 1em 0.2em;
+    font-size: 0.82em;
+    color: var(--soft);
+  }
+
+  .thead span:not(:first-child),
+  .row > span:not(:first-child) {
+    text-align: right;
+  }
+
+  .sorted {
+    color: var(--hot);
+    font-weight: 600;
+  }
+
+  .table .in {
+    gap: 0.5em;
+  }
+
+  .row {
+    position: relative;
+    height: 3em;
+    padding: 0 1em;
+    border-radius: 0.7em;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .row .gain {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* How the profit compares, as a bar behind the figure. */
+  .row .gain b {
+    position: absolute;
+    z-index: -1;
+    inset: -0.45em -0.5em -0.45em auto;
+    width: var(--bar);
+    border-radius: 0.4em;
+    background: color-mix(in srgb, var(--up) 20%, transparent);
+    transform-origin: 100% 50%;
+  }
+
+  .row:first-of-type {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--up) 55%, transparent);
+  }
+
+  /* The chart: an item's price over a range you choose. */
+  .quote {
+    display: flex;
+    align-items: baseline;
+    gap: 0.8em;
+  }
+
+  .quote .name {
+    align-self: center;
+    margin-right: auto;
+  }
+
+  .quote strong {
+    font-size: 1.7em;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+  }
+
+  .quote em {
+    font-style: normal;
+    font-weight: 600;
+    color: var(--up);
+  }
+
+  .ranges {
+    display: flex;
+    gap: 0.4em;
+    font-size: 0.82em;
+    color: var(--soft);
+  }
+
+  .ranges span {
+    padding: 0.25em 0.8em;
+    border-radius: 99px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .ranges .on {
+    background: var(--hot);
+    color: #0b0b0c;
+    font-weight: 650;
+    box-shadow: none;
+  }
+
+  .item svg {
+    height: 9.5em;
+  }
+
+  .fill {
+    fill: color-mix(in srgb, var(--hot) 16%, transparent);
+  }
+
+  .tip {
+    position: absolute;
+    top: 46%;
+    right: 2.2em;
+    padding: 0.3em 0.7em;
+    border-radius: 0.5em;
+    background: var(--text);
+    color: #0b0b0c;
+    font-size: 0.85em;
+    font-weight: 650;
+  }
+
+  .xart .xart .tip {
+    right: 0;
+  }
+
+  /* Recipes: what goes in, what comes out, what it makes, and whether your levels can. */
+  .recipes .in {
+    gap: 0.55em;
+  }
+
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    margin-bottom: 0.4em;
+    padding: 0.7em 1em;
+    border-radius: 0.7em;
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: 0.9em;
+    color: var(--soft);
+  }
+
+  .who b {
+    margin-right: auto;
+    color: var(--text);
+    font-weight: 550;
+  }
+
+  .who em {
+    padding: 0.2em 0.7em;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--hot) 22%, transparent);
+    color: var(--text);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .recipe {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr) auto 1.4em;
+    align-items: center;
+    gap: 0.7em;
+    height: 3em;
+    padding: 0 1em;
+    border-radius: 0.7em;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: 0.92em;
+  }
+
+  .to {
+    color: var(--soft);
+  }
+
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 1.4em;
+    height: 1.4em;
+    border-radius: 50%;
+    background: var(--up);
+    color: #0b0b0c;
+    font-size: 0.85em;
+    font-weight: 800;
+  }
+
+  .cannot {
+    opacity: 0.42;
+  }
+
+  .cannot .gain {
+    grid-column: 4 / -1;
+    color: var(--soft);
+    font-weight: 500;
+  }
+
+  /* An item's own picture from the game, standing in a row like its name. */
+  .pic {
+    flex: none;
+    width: 1.6em;
+    height: 1.6em;
+    object-fit: contain;
+  }
+
+  /* Alerts: an alert as the site sets it, with Discord and email both on, and the two messages
+     it sends when the price gets there. */
+  .alerts .in {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: 1.1em;
+    padding: 1.4em 1.6em;
+    font-size: clamp(8.5px, 2.35cqw, 14px);
+  }
+
+  .alert {
+    display: grid;
+    gap: 0.8em;
+    padding: 1em 1.05em;
+    border-radius: 0.9em;
+    background: #121319;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .alert p {
+    margin: 0;
+  }
+
+  .alert-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    font-weight: 600;
+  }
+
+  .alert-rule {
+    font-size: 0.84em;
+    line-height: 1.4;
+    color: var(--soft);
+  }
+
+  .alert-rule b {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .alert-track {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.2em 0.8em;
+    font-size: 0.78em;
+    color: var(--soft);
+  }
+
+  .alert-track > span:not(.rail) {
+    display: grid;
+  }
+
+  .alert-track > span > b {
+    font-size: 1.3em;
+    font-weight: 650;
+    color: var(--text);
+  }
+
+  .now {
+    text-align: right;
+  }
+
+  .now b {
+    display: grid;
+    justify-items: end;
+  }
+
+  .now b i {
+    grid-area: 1 / 1;
+    font-style: normal;
+  }
+
+  .now .hit {
+    color: var(--hot);
+  }
+
+  .rail {
+    position: relative;
+    grid-column: 1 / -1;
+    height: 0.36em;
+    margin-top: 0.55em;
+    border-radius: 99px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--hot) 55%, transparent) 0 30%, rgb(255 255 255 / 0.08) 30%);
+  }
+
+  .rail .mark {
+    position: absolute;
+    left: 30%;
+    top: -0.4em;
+    bottom: -0.4em;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--hot);
+  }
+
+  .rail .dot {
+    position: absolute;
+    left: 30%;
+    top: 50%;
+    width: 0.95em;
+    height: 0.95em;
+    margin: -0.475em 0 0 -0.475em;
+    border-radius: 50%;
+    background: var(--text);
+    box-shadow: 0 0 0 0.2em color-mix(in srgb, var(--hot) 45%, transparent);
+  }
+
+  .via {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45em;
+    padding-top: 0.75em;
+    border-top: 1px solid var(--line);
+    font-size: 0.8em;
+    color: var(--soft);
+  }
+
+  .via > span {
+    flex-basis: 100%;
+  }
+
+  .via i {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.35em 0.55em 0.35em 0.5em;
+    border-radius: 0.5em;
+    background: color-mix(in srgb, var(--hot) 20%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hot) 60%, transparent);
+    font-style: normal;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .via svg {
+    width: 1.15em;
+    height: 1.15em;
+  }
+
+  .via b {
+    display: grid;
+    place-items: center;
+    width: 1.2em;
+    height: 1.2em;
+    margin-left: 0.1em;
+    border-radius: 0.3em;
+    background: var(--hot);
+    color: #0b0b0c;
+    font-size: 0.8em;
+    font-weight: 800;
+  }
+
+  .sent {
+    display: grid;
+    gap: 0.75em;
+  }
+
+  .note {
+    padding: 0.75em 0.85em 0.85em;
+    border-radius: 0.85em;
+    box-shadow:
+      0 1.2em 2.4em -1em rgb(0 0 0 / 0.85),
+      inset 0 0 0 1px var(--line);
+  }
+
+  .note p {
+    margin: 0;
+  }
+
+  .from {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    margin-bottom: 0.55em !important;
+    font-size: 0.84em;
+    white-space: nowrap;
+  }
+
+  .from img,
+  .env {
+    flex: none;
+    width: 1.75em;
+    height: 1.75em;
+    border-radius: 50%;
+  }
+
+  .from em {
+    padding: 0.1em 0.35em;
+    border-radius: 0.3em;
+    background: #5865f2;
+    color: #fff;
+    font-size: 0.68em;
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  .from small {
+    margin-left: auto;
+    font-size: 0.86em;
+    color: var(--soft);
+  }
+
+  /* The Discord message: the alert's embed, in Discord's own colors. */
+  .dm {
+    background: #313338;
+    color: #dbdee1;
+  }
+
+  .embed {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    padding: 0.6em 0.7em;
+    border-left: 0.28em solid #f43f5e;
+    border-radius: 0.3em;
+    background: #2b2d31;
+  }
+
+  .embed > div {
+    display: grid;
+    gap: 0.3em;
+    min-width: 0;
+    font-size: 0.82em;
+    line-height: 1.3;
+  }
+
+  .embed > div > b {
+    color: #00a8fc;
+    font-weight: 600;
+  }
+
+  .embed b b,
+  .embed span b {
+    color: #f2f3f5;
+  }
+
+  .embed img {
+    flex: none;
+    width: 3.1em;
+    height: 3.1em;
+    margin-left: auto;
+    object-fit: contain;
+  }
+
+  /* The email, as it lands in an inbox. */
+  .mail {
+    background: #f4f4f5;
+    color: #18181b;
+  }
+
+  .mail .from small {
+    color: #6b6b73;
+  }
+
+  .env {
+    display: grid;
+    place-items: center;
+    background: var(--hot);
+    color: #0b0b0c;
+  }
+
+  .env svg {
+    width: 1em;
+    height: 1em;
+  }
+
+  .subject {
+    font-size: 0.92em;
+    font-weight: 650;
+  }
+
+  .preview {
+    font-size: 0.82em;
+    color: #55555c;
+  }
+
+  /* In a narrow card the alert keeps its item and where it notifies, and the messages beside it. */
+  @container (max-width: 440px) {
+    .alerts .in {
+      font-size: 10px;
+      padding: 1em;
+      gap: 0.8em;
+    }
+
+    .alert-rule,
+    .alert-track,
+    .from small,
+    .embed img {
+      display: none;
+    }
+  }
+
+  /* The Coffer: what an item costs you beside the 105% the Coffer counts it as. */
+  .coffer .in {
+    gap: 1.1em;
+  }
+
+  .meter {
+    display: grid;
+    grid-template-columns: 7em 1fr 4.6em;
+    align-items: center;
+    gap: 1em;
+    color: var(--soft);
+  }
+
+  .meter i {
+    height: 1.5em;
+    border-radius: 0.4em;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line);
+    transform-origin: 0 50%;
+  }
+
+  .meter.pay i {
+    width: 80%;
+    background: color-mix(in srgb, var(--text) 30%, var(--panel));
+  }
+
+  .meter.credit i {
+    width: 100%;
+    background: linear-gradient(90deg, var(--hot), color-mix(in srgb, var(--hot) 55%, var(--up)));
+  }
+
+  .meter b {
+    color: var(--text);
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .saved {
+    justify-self: start;
+    margin: 0;
+    padding: 0.5em 1em;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--up) 18%, transparent);
+    color: var(--text);
+  }
+
+  .saved b {
+    color: var(--up);
+  }
+
+  /* A flip, as a sum: buy, sell, tax, and what's left. */
+  .flip .in {
+    gap: 0.5em;
+    gap: 0.42em;
+    padding: 1em 9%;
+    font-size: clamp(10.5px, 3.6cqw, 16px);
+  }
+
+  .flip .name {
+    margin-bottom: 0.3em;
+  }
+
+  .sum {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.55em 0.9em;
+    border-radius: 0.6em;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--soft);
+  }
+
+  .sum b {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .sum.tax b {
+    color: #f87171;
+  }
+
+  .sum.keep {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--up) 55%, transparent);
+    color: var(--text);
+  }
+
+  .sum.keep b {
+    color: var(--up);
+  }
+
+  .flip .saved {
+    margin-top: 0.3em;
+  }
+
+  /* Favourites: starred on a laptop, and there on a phone a moment later. */
+  .sync .in {
+    grid-template-columns: minmax(0, 1.75fr) auto minmax(0, 0.9fr);
+    align-items: end;
+    gap: 1.1em;
+    padding: 1.6em 1.9em 1.3em;
+    font-size: clamp(8.5px, 2.35cqw, 14px);
+  }
+
+  .laptop,
+  .handset {
+    display: grid;
+    justify-items: center;
+    gap: 0;
+    margin: 0;
+  }
+
+  figcaption {
+    margin-top: 0.7em;
+    font-size: 0.78em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+
+  .lid,
+  .glass {
+    position: relative;
+    display: grid;
+    gap: 0.38em;
+    width: 100%;
+    background: var(--panel);
+  }
+
+  .lid {
+    padding: 0.75em 0.85em 1em;
+    border-radius: 0.8em 0.8em 0 0;
+    box-shadow:
+      inset 0 0 0 0.34em #2a2a30,
+      inset 0 0 0 calc(0.34em + 1px) var(--line);
+  }
+
+  /* The laptop's base, wider than its screen, with the notch you open it by. */
+  .base {
+    position: relative;
+    width: 116%;
+    height: 0.75em;
+    border-radius: 0.1em 0.1em 0.9em 0.9em;
+    background: linear-gradient(#45454d, #1d1d22);
+    box-shadow: 0 1.2em 2em -1em rgb(0 0 0 / 0.9);
+  }
+
+  .base::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 16%;
+    height: 0.28em;
+    border-radius: 0 0 0.4em 0.4em;
+    background: #18181c;
+    transform: translateX(-50%);
+  }
+
+  .urlbar {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    margin: 0 0 0.2em;
+    padding: 0.3em 0.5em;
+    border-radius: 0.45em;
+    background: #1c1c20;
+    font-family: var(--mono);
+    font-size: 0.72em;
+    color: var(--soft);
+  }
+
+  .urlbar i {
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: #3a3a41;
+  }
+
+  .urlbar span {
+    margin-left: 0.6em;
+  }
+
+  .list-name {
+    margin: 0;
+    font-size: 0.7em;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+
+  .fav-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.35em 0.6em 0.35em 0.4em;
+    border-radius: 0.5em;
+    background: rgb(255 255 255 / 0.04);
+    font-size: 0.88em;
+    white-space: nowrap;
+  }
+
+  .fav-row > b {
+    margin-left: auto;
+    color: #3a3a41;
+  }
+
+  .fav-row.fav > b {
+    color: #facc15;
+  }
+
+  /* The pointer that stars an item on the laptop. */
+  .pointer {
+    position: absolute;
+    left: calc(100% - 1.15em);
+    top: 52%;
+    width: 1.1em;
+    height: 1.4em;
+    background: #fff;
+    clip-path: polygon(0 0, 0 78%, 24% 60%, 42% 100%, 58% 93%, 41% 55%, 76% 55%);
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6));
+    pointer-events: none;
+  }
+
+  /* A phone's proportions, with its island at the top and the home bar at the bottom. */
+  .glass {
+    align-content: start;
+    aspect-ratio: 0.6;
+    padding: 2.1em 0.55em 1.3em;
+    border-radius: 1.6em;
+    box-shadow:
+      inset 0 0 0 0.34em #2a2a30,
+      inset 0 0 0 calc(0.34em + 1px) var(--line),
+      0 1.2em 2em -1em rgb(0 0 0 / 0.9);
+  }
+
+  .island {
+    position: absolute;
+    top: 0.75em;
+    left: 50%;
+    width: 32%;
+    height: 0.7em;
+    border-radius: 99px;
+    background: #000;
+    transform: translateX(-50%);
+  }
+
+  .glass::after {
+    content: '';
+    position: absolute;
+    bottom: 0.7em;
+    left: 50%;
+    width: 34%;
+    height: 0.22em;
+    border-radius: 99px;
+    background: #3a3a41;
+    transform: translateX(-50%);
+  }
+
+  .glass .fav-row {
+    font-size: 0.76em;
+  }
+
+  .glass .list-name {
+    font-size: 0.62em;
+  }
+
+  .link {
+    display: flex;
+    align-self: center;
+    gap: 0.4em;
+    margin-bottom: 2.4em;
+  }
+
+  .link i {
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: var(--hot);
+  }
+
+  @container (max-width: 440px) {
+    .sync .in {
+      font-size: 10px;
+      padding: 1.1em 1em 0.9em;
+      gap: 0.6em;
+    }
+
+    .urlbar span {
+      display: none;
+    }
+  }
+
+  /* The board: a browser bar over the table and the chart, the full width of the page. */
+  .board {
+    border: 1px solid var(--line);
+    border-radius: clamp(12px, 1.6cqw, 22px);
+    overflow: hidden;
+    box-shadow:
+      0 40px 80px -40px rgb(0 0 0 / 0.6),
+      0 60px 120px -60px var(--hot);
+  }
+
+  .board > .in {
+    align-content: stretch;
+    grid-template-rows: auto 1fr;
+    gap: 0;
+    padding: 0;
+    font-size: clamp(7.5px, 1.32cqw, 16px);
+  }
+
+  .chrome {
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    padding: 1em 1.4em;
+    border-bottom: 1px solid var(--line);
+    background: #111113;
+  }
+
+  .chrome > i {
+    width: 0.8em;
+    height: 0.8em;
+    border-radius: 50%;
+    background: #2e2e33;
+  }
+
+  .address {
+    margin: 0 auto;
+    padding: 0.35em 2.4em;
+    border-radius: 99px;
+    background: #1c1c20;
+    font-family: var(--mono);
+    font-size: 0.88em;
+    color: var(--soft);
+  }
+
+  .live {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    font-size: 0.88em;
+    color: var(--soft);
+  }
+
+  .live b {
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 50%;
+    background: var(--up);
+  }
+
+  .panes {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    align-items: center;
+    gap: 2.6em;
+    padding: 2.4em 2.6em 2.8em;
+  }
+
+  .panes > :global(.item) :global(svg) {
+    height: 13.5em;
+  }
+
+  @media (max-width: 700px) {
+    .panes {
+      grid-template-columns: minmax(0, 1fr);
+      font-size: 1.75em;
+      padding: 1.4em 1.2em;
+    }
+
+    /* On a phone the board's table keeps the item, what it sells for and the profit. */
+    .board :is(.thead, .row) {
+      grid-template-columns: 2.2fr 1.2fr 1.3fr;
+    }
+
+    .board :is(.thead, .row) > span:nth-child(2) {
+      display: none;
+    }
+
+    .panes > :global(.item) {
+      display: none;
+    }
+  }
+
+  /*
+   * The moves. A drawing waits finished until its card has been seen, then turns: a second or two
+   * of movement and a long rest. Cards are staggered by --stagger, set on the list around them.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js .is-seen) .xart *,
+    :global(.js) .board * {
+      animation-duration: var(--turn);
+      animation-iteration-count: infinite;
+      animation-delay: var(--stagger, 0s);
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+      animation-fill-mode: backwards;
+    }
+
+    .row { animation-name: x-sort; }
+    .row .gain b { animation-name: x-grow; }
+    .sorted { animation-name: x-blink; }
+    .item svg { animation-name: x-draw; }
+    .fill, .tip { animation-name: x-after-draw; }
+    .ranges .on { animation-name: x-pop; }
+    .recipe .mark { animation-name: x-check; }
+    .recipe.two .mark { animation-name: x-check-late; }
+    .who em { animation-name: x-pop; }
+    .rail .dot { animation-name: x-slide; }
+    .now .was { animation-name: x-was; }
+    .now .hit { animation-name: x-hit; }
+    .rail .mark { animation-name: x-mark; }
+    .via i { animation-name: x-via; }
+    .via i + i { animation-name: x-via-late; }
+    .note.dm { animation-name: x-note; }
+    .note.mail { animation-name: x-note-late; }
+    .meter i { animation-name: x-fill; }
+    .saved { animation-name: x-saved; }
+    .sum { animation-name: x-sum; animation-delay: calc(var(--stagger, 0s) + var(--k, 0) * 0.5s); }
+    .sum:nth-of-type(2) { --k: 1; }
+    .sum:nth-of-type(3) { --k: 2; }
+    .sum:nth-of-type(4) { --k: 3; }
+    .pointer { animation-name: x-point; }
+    .laptop .fav > b { animation-name: x-star; }
+    .handset .fav > b { animation-name: x-star-late; }
+    .handset .fav { animation-name: x-arrive; }
+    .link i { animation-name: x-send; }
+    .link i:nth-child(2) { animation-name: x-send-2; }
+    .link i:nth-child(3) { animation-name: x-send-3; }
+    :global(.js) .board .chrome .live b { animation: x-live 1.8s ease-in-out infinite; }
+  }
+
+  @keyframes x-sort {
+    0%, 6% { transform: translateY(calc(var(--from) * 3.5em)); }
+    16%, 100% { transform: none; }
+  }
+
+  @keyframes x-grow {
+    0%, 14% { transform: scaleX(0); }
+    26%, 100% { transform: none; }
+  }
+
+  @keyframes x-blink {
+    0%, 3% { opacity: 0.3; }
+    6%, 100% { opacity: 1; }
+  }
+
+  /* A line draws itself left to right: the picture is uncovered, which works at any stretch. */
+  @keyframes x-draw {
+    0%, 3% { clip-path: inset(-12px 100% -12px -12px); }
+    26%, 100% { clip-path: inset(-12px -12px -12px -12px); }
+  }
+
+  @keyframes x-after-draw {
+    0%, 20% { opacity: 0; }
+    30%, 100% { opacity: 1; }
+  }
+
+  @keyframes x-pop {
+    0%, 4% { transform: scale(0.6); opacity: 0; }
+    10%, 100% { transform: none; opacity: 1; }
+  }
+
+  @keyframes x-check {
+    0%, 8% { transform: scale(0); }
+    14%, 100% { transform: none; }
+  }
+
+  @keyframes x-check-late {
+    0%, 14% { transform: scale(0); }
+    20%, 100% { transform: none; }
+  }
+
+  /* The alert: the price slides down to the target, the target lights, and the two messages
+     arrive one after the other, then everything rests before it goes round again. */
+  @keyframes x-slide {
+    0%, 4% { left: 74%; }
+    20%, 92% { left: 30%; }
+    100% { left: 74%; }
+  }
+
+  @keyframes x-was {
+    0%, 18% { opacity: 1; }
+    21%, 94% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+
+  @keyframes x-hit {
+    0%, 18% { opacity: 0; transform: translateY(0.4em); }
+    22%, 94% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes x-mark {
+    0%, 19%, 30%, 100% { box-shadow: 0 0 0 0 transparent; }
+    22% { box-shadow: 0 0 0 0.35em color-mix(in srgb, var(--hot) 40%, transparent); }
+  }
+
+  @keyframes x-via {
+    0%, 22%, 30%, 100% { transform: none; }
+    25% { transform: scale(1.08); }
+  }
+
+  @keyframes x-via-late {
+    0%, 32%, 40%, 100% { transform: none; }
+    35% { transform: scale(1.08); }
+  }
+
+  @keyframes x-note {
+    0%, 24% { opacity: 0; transform: translateX(1.2em) scale(0.96); }
+    30%, 92% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: none; }
+  }
+
+  @keyframes x-note-late {
+    0%, 34% { opacity: 0; transform: translateX(1.2em) scale(0.96); }
+    40%, 92% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: none; }
+  }
+
+  @keyframes x-point {
+    0% { opacity: 0; transform: translate(-3em, 1.5em); }
+    6% { opacity: 1; transform: translate(-3em, 1.5em); }
+    12% { transform: none; }
+    14% { transform: scale(0.85); }
+    16%, 34% { opacity: 1; transform: none; }
+    40%, 100% { opacity: 0; transform: none; }
+  }
+
+  @keyframes x-arrive {
+    0%, 26% { background: rgb(255 255 255 / 0.04); }
+    29% { background: color-mix(in srgb, #facc15 22%, transparent); }
+    45%, 100% { background: rgb(255 255 255 / 0.04); }
+  }
+
+  @keyframes x-fill {
+    0%, 4% { transform: scaleX(0); }
+    22%, 100% { transform: none; }
+  }
+
+  @keyframes x-sum {
+    0%, 3% { opacity: 0; transform: translateY(0.5em); }
+    8%, 100% { opacity: 1; transform: none; }
+  }
+
+  @keyframes x-saved {
+    0%, 22% { opacity: 0; transform: translateY(0.6em); }
+    28%, 100% { opacity: 1; transform: none; }
+  }
+
+  @keyframes x-star {
+    0%, 13% { color: #3a3a41; transform: none; }
+    15% { color: #facc15; transform: scale(1.7); }
+    19%, 100% { color: #facc15; transform: none; }
+  }
+
+  @keyframes x-star-late {
+    0%, 26% { color: #3a3a41; transform: none; }
+    29% { color: #facc15; transform: scale(1.7); }
+    33%, 100% { color: #facc15; transform: none; }
+  }
+
+  @keyframes x-send {
+    0%, 16%, 30%, 100% { opacity: 0.25; }
+    19% { opacity: 1; }
+  }
+
+  @keyframes x-send-2 {
+    0%, 19%, 30%, 100% { opacity: 0.25; }
+    22% { opacity: 1; }
+  }
+
+  @keyframes x-send-3 {
+    0%, 22%, 30%, 100% { opacity: 0.25; }
+    25% { opacity: 1; }
+  }
+
+  @keyframes x-live {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--up) 60%, transparent); }
+    60% { opacity: 0.7; box-shadow: 0 0 0 0.5em transparent; }
+  }
+</style>

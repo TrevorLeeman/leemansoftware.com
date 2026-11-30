@@ -1,10 +1,17 @@
 ---
 import { url } from '../../url';
 import Base from '../../layouts/Base.astro';
-import ProductHero from '../../components/ProductHero.astro';
 import SectionHead from '../../components/SectionHead.astro';
 import FeatureGrid from '../../components/FeatureGrid.astro';
-import Steps from '../../components/Steps.astro';
+import Reel from '../../components/Reel.astro';
+import Scenery from '../../components/Scenery.astro';
+import Stats from '../../components/Stats.astro';
+import SettleDiagram from '../../components/SettleDiagram.astro';
+import Showcase from '../../components/Showcase.astro';
+import MoneyCards from '../../components/MoneyCards.astro';
+import Piece from '../../components/Piece.astro';
+import Icon from '../../components/Icon.astro';
+import type { IconName } from '../../icons';
 import Questions from '../../components/Questions.astro';
 import { comingSoon, company, email, organizationRef, playerCount, product, wallytPlayUrl, type QA } from '../../site';
 
@@ -20,38 +27,107 @@ const description = live
   : 'Wallyt is a free app for splitting shared costs, coming soon to Android: split any way, use 161 currencies, and settle up in fewer payments.';
 
 // Everything below is checked against the Wallyt app (docs/product.md, docs/decisions.md) on 2026-10-04.
-const steps = [
+// The screens are the app's own, captured on 2026-11-29 from its demo groups in the light and the
+// dark theme (public/shots/wallyt). Each `alt` says what its screen shows.
+// The pitch, as three promises with a film of each (Reel). A callout's `at` is the second of its
+// film it belongs to: the moment the thing it names happens on the phone.
+const acts = [
   {
-    title: 'Make a group and share one link',
-    body: 'Name it, pick a currency and send the invite. Add people by name before they’ve joined: when they open the link they pick which one they are and take over that spot, with everything already split with them.',
+    title: 'Split with friends before they join',
+    body: 'Add them by name and start splitting. When they join from your link, their balance is already there.',
+    shot: 'joining',
+    film: 'joining',
+    alt: 'Wallyt’s home screen for an apartment group: Dana owes you $510.00, though she hasn’t joined Wallyt yet.',
+    callouts: [
+      { at: 3.7, side: 'left' as const, top: '79%', icon: 'link' as const, strong: 'One link', text: 'no app needed' },
+      {
+        at: 6.6,
+        side: 'right' as const,
+        top: '59%',
+        people: [
+          { initials: 'AR', color: '#a8323a' },
+          { initials: 'BC', color: '#6b3fa0' },
+          { initials: 'D', color: '#a3338f' },
+        ],
+        strong: 'Already split',
+        text: 'with Dana',
+        good: true,
+      },
+    ],
   },
   {
-    title: 'Add what you paid',
-    body: 'Split it equally, by exact amounts, by percentage or by shares, with one person paying or several. Everyone’s balance updates on their own screen as you save.',
+    title: 'Add an expense in seconds',
+    body: 'Type the amount and what it was for. Split it equally, by exact amounts, by percentage or by shares.',
+    shot: 'home',
+    film: 'adding',
+    alt: 'Wallyt’s home screen for a ski trip: Cara owes you $202.15, above the group’s expenses.',
+    callouts: [
+      { at: 5.1, side: 'right' as const, top: '20%', icon: 'receipt' as const, strong: 'Fondue night', text: '$84.00' },
+      { at: 9.4, side: 'left' as const, top: '50%', strong: '+$56.00', text: 'you lent', good: true },
+    ],
   },
   {
-    title: 'Settle up in fewer payments',
-    body: 'Ana pays a $60 dinner and Ben a $30 taxi, both split three ways. Wallyt has Cara pay Ana $30, and Ben pays nobody. What each person owes overall stays exactly the same.',
+    title: 'Settle up in the fewest payments',
+    body: 'Wallyt tells each person who to pay and how much. What everyone owes overall stays the same.',
+    shot: 'settle',
+    film: 'settling',
+    alt: 'Wallyt’s Settle up screen: Cara pays Alice $202.15, which settles everything between them.',
+    callouts: [
+      { at: 0.8, side: 'left' as const, top: '45%', icon: 'handshake' as const, strong: '1 payment', text: 'clears it all' },
+      { at: 4.1, side: 'right' as const, top: '62%', icon: 'circle-check-big' as const, strong: 'All square', good: true, burst: true },
+    ],
   },
+];
+
+// The app at a glance, under the opening. Each figure is one the page states further down.
+const glance = [
+  { value: '$0', label: 'to use, with no ads', icon: 'circle-dollar-sign' as const },
+  { value: '161', label: 'currencies', icon: 'globe' as const },
+  { value: '4', label: 'ways to split an expense', icon: 'split' as const },
+];
+
+const screens = {
+  flat: [{ name: 'apartment', alt: 'Wallyt’s home screen for an apartment group: Dana owes you $513.33, above two months of rent, internet and electricity.' }],
+  trip: [{ name: 'roadtrip', alt: 'Wallyt’s home screen for a road trip group, with expenses in yen, Canadian dollars, euros and US dollars.' }],
+  splitwise: [
+    { name: 'import-match', alt: 'Wallyt’s Import from Splitwise, step 1 of 2, Match people: Alice, Bob and Cara in the file, each matched to someone in the group.' },
+    { name: 'import-review', alt: 'Step 2 of 2, Review and import: 11 rows will come in and 1 is skipped, with a total for each currency.' },
+  ],
+} satisfies Record<string, { name: string; alt: string }[]>;
+
+// Close-ups lifted off those screens, beside the point each one shows.
+const pieces = {
+  repeat: 'Wallyt’s Repeat sheet, set to every month, with the next date under each choice.',
+  history: 'An expense’s History: added by you, then edited by you, the amount changed from $60.00 to $65.00.',
+  currency: 'Wallyt’s currency picker: the currencies the group already uses first, then a list to search.',
+  abroad: 'A group’s setting “How do you usually pay abroad?”: Card in USD, or Cash in local currency.',
+};
+
+// What stays true about your data, as a row of short promises. Each is in the paragraph above them.
+const promises: { icon: IconName; text: string }[] = [
+  { icon: 'megaphone-off', text: 'No ads' },
+  { icon: 'eye-off', text: 'No tracking' },
+  { icon: 'ban', text: 'Never sold' },
+  { icon: 'download', text: 'Export any group as CSV' },
+  { icon: 'trash', text: 'Delete your account in the app' },
 ];
 
 const flat = [
-  { title: 'Rent adds itself', body: 'Set rent, a subscription or the weekly shop to repeat every week, month or year, or any number of days you choose, and Wallyt adds it on the day.' },
-  { title: 'Every change is kept', body: 'Each expense keeps a history of who changed what and when. Nobody can edit that history, so “I already paid that” is settled by looking, not arguing.' },
-  { title: 'Deletes can be undone', body: 'A deleted expense goes to Deleted expenses, where anyone in the group can bring it back. Removing a person can be undone too.' },
+  { icon: 'repeat' as const, title: 'Rent adds itself', body: 'Set rent, a subscription or the weekly shop to repeat every week, month or year, or any number of days you choose, and Wallyt adds it on the day.' },
+  { icon: 'rotate-ccw-clock' as const, title: 'Every change is kept', body: 'Each expense keeps a history of who changed what and when. Nobody can edit that history, so “I already paid that” is settled by looking, not arguing.' },
+  { icon: 'undo-2' as const, title: 'Deletes can be undone', body: 'A deleted expense goes to Deleted expenses, where anyone in the group can bring it back. Removing a person can be undone too.' },
 ];
 
 const trip = [
-  { title: '161 currencies', body: 'Add each expense in the currency you paid in. One group can hold as many currencies as the trip needs.' },
-  { title: 'The rate of the day, kept', body: 'An expense in another currency counts at the exchange rate of its own day, and that rate is saved with the expense, so a debt doesn’t drift with the market after you’re home.' },
-  { title: 'Paid in cash?', body: 'Mark an expense to stay in the currency it was paid in, and it’s paid back the same way.' },
+  { icon: 'coins' as const, title: '161 currencies', body: 'Add each expense in the currency you paid in. One group can hold as many currencies as the trip needs.' },
+  { icon: 'calendar-check' as const, title: 'The rate of the day, kept', body: 'An expense in another currency counts at the exchange rate of its own day, and that rate is saved with the expense, so a debt doesn’t drift with the market after you’re home.' },
+  { icon: 'banknote' as const, title: 'Paid in cash?', body: 'Mark an expense to stay in the currency it was paid in, and it’s paid back the same way.' },
 ];
 
 const exact = [
   { title: 'Whole cents', body: 'Amounts are stored as whole cents, never fractions, so nothing is lost to rounding.' },
   { title: 'Totals that must agree', body: 'Wallyt’s server refuses any expense where what was paid, what is owed and the total don’t match.' },
   { title: 'The odd cent, shared fairly', body: 'When a split doesn’t divide evenly, the leftover cents go to people picked at random, so the same person doesn’t always pay the extra one.' },
-  { title: 'Tested throughout', body: 'More than 900 automated tests cover the app, from the splitting, currency and settling-up maths to whole journeys on a phone.' },
 ];
 
 const questions: QA[] = [
@@ -91,11 +167,11 @@ const questions: QA[] = [
   },
 ];
 
-const policies = [
-  { href: '/wallyt/privacy', label: 'Privacy policy' },
-  { href: '/wallyt/terms', label: 'Terms of use' },
-  { href: '/wallyt/delete-account', label: 'Delete your account' },
-  { href: '/wallyt/support', label: 'Support' },
+const policies: { href: string; label: string; icon: IconName }[] = [
+  { href: '/wallyt/privacy', label: 'Privacy policy', icon: 'shield' },
+  { href: '/wallyt/terms', label: 'Terms of use', icon: 'file-text' },
+  { href: '/wallyt/delete-account', label: 'Delete your account', icon: 'user-x' },
+  { href: '/wallyt/support', label: 'Support', icon: 'life-buoy' },
 ];
 ---
 
@@ -117,99 +193,168 @@ const policies = [
     ...(live ? { installUrl: wallytPlayUrl } : {}),
   }}
 >
-  <ProductHero product={wallyt} status={live ? undefined : comingSoon}>
-    <Fragment slot="lede">
-      Wallyt is {what}. Add what you paid for the flat, the trip or the dinner, and everyone in the
-      group sees the same balances. When it’s time to settle, Wallyt works out who pays whom, in as
-      few payments as it can.
-    </Fragment>
-    <Fragment slot="actions">
-      {
-        live ? (
-          <a class="button primary" href={wallytPlayUrl} rel="noopener">Get it on Google Play</a>
-        ) : (
-          <a class="button primary" href={`mailto:${email}?subject=Tell%20me%20when%20Wallyt%20launches`}>
-            Tell me when it launches
-          </a>
-        )
-      }
-      <a class="button" href="#how">How it works</a>
-    </Fragment>
-  </ProductHero>
+  <section class="opening">
+    <Reel
+      id="top-title"
+      level={1}
+      brand={{ icon: wallyt.icon, name: wallyt.name }}
+      title={['Split it.', 'Settle it.']}
+      shine="Stay friends."
+      intro={`Wallyt is ${what}. Add what you paid for the rent, the trip or the dinner, and everyone in the group sees the same balances.`}
+      status={live ? undefined : comingSoon}
+      acts={acts}
+    >
+      <Scenery slot="scenery" />
+      <Fragment slot="actions">
+        {
+          live ? (
+            <a class="button primary" href={wallytPlayUrl} rel="noopener">Get it on Google Play</a>
+          ) : (
+            <a class="button primary" href={`mailto:${email}?subject=Tell%20me%20when%20Wallyt%20launches`}>
+              <Icon name="bell" />
+              Tell me when it launches
+            </a>
+          )
+        }
+        <a class="button" href="#how">How settling up works <Icon name="arrow-down" /></a>
+      </Fragment>
+    </Reel>
+  </section>
+
+  <section class="wrap glance" aria-label="Wallyt at a glance">
+    <Stats stats={glance} />
+  </section>
 
   <section class="wrap section" id="how" aria-labelledby="how-title">
-    <SectionHead title="How it works" id="how-title">
-      Three steps, and nobody needs the app before you add them.
+    <SectionHead title="Settle up in fewer payments" id="how-title" icon="handshake">
+      Ana pays a $60 dinner and Ben a $30 taxi, both split three ways. Wallyt has Cara pay Ana $30, and
+      Ben pays nobody. What each person owes overall stays exactly the same.
     </SectionHead>
-    <Steps steps={steps} />
+    <SettleDiagram />
   </section>
 
   <section class="wrap section" id="flat" aria-labelledby="flat-title">
-    <SectionHead title="For the flat" id="flat-title">
-      The bills that come round every month, and the housemate who swears they already paid.
-    </SectionHead>
-    <FeatureGrid features={flat} />
+    <Showcase shots={screens.flat}>
+      <SectionHead title="For the flat" id="flat-title" icon="house">
+        The bills that come round every month, and the housemate who swears they already paid.
+      </SectionHead>
+      <FeatureGrid features={flat} stack />
+      <Piece slot="over" name="repeat" alt={pieces.repeat} class="hang repeat" />
+      <Piece slot="over" name="history" alt={pieces.history} class="hang history" />
+    </Showcase>
   </section>
 
   <section class="wrap section" id="trip" aria-labelledby="trip-title">
-    <SectionHead title="For the trip" id="trip-title">
-      Three countries, two cards and a pile of cash, settled properly when you’re home.
-    </SectionHead>
-    <FeatureGrid features={trip} />
+    <Showcase shots={screens.trip} flip>
+      <SectionHead title="For the trip" id="trip-title" icon="plane">
+        Three countries, two cards and a pile of cash, settled properly when you’re home.
+      </SectionHead>
+      <FeatureGrid features={trip} stack />
+      <Piece slot="over" name="currency" alt={pieces.currency} class="hang currency" />
+      <Piece slot="over" name="abroad" alt={pieces.abroad} class="hang abroad" />
+    </Showcase>
   </section>
 
   <section class="wrap section" id="exact" aria-labelledby="exact-title">
-    <SectionHead title="Exact with money" id="exact-title">
+    <SectionHead title="Exact with money" id="exact-title" icon="calculator">
       People stop trusting a shared tab the first time a balance moves by itself. This is what Wallyt
       does so that never happens.
     </SectionHead>
-    <FeatureGrid features={exact} />
+    <MoneyCards points={exact} />
   </section>
 
   <section class="wrap section" id="splitwise" aria-labelledby="splitwise-title">
-    <SectionHead title="Coming from Splitwise" id="splitwise-title">
-      Export a group from Splitwise as a CSV file and import it into Wallyt. Wallyt works out who each
-      person in the file is, shows you every row before any expense is saved, and marks the ones that
-      look like duplicates.
-    </SectionHead>
-    <p class="policies">
-      <a href={url('/wallyt/splitwise-alternative')}>How to move a group from Splitwise to Wallyt</a>
-    </p>
+    <Showcase shots={screens.splitwise}>
+      <SectionHead title="Coming from Splitwise" id="splitwise-title" icon="import">
+        Export a group from Splitwise as a CSV file and import it into Wallyt. Wallyt works out who each
+        person in the file is, shows you every row before any expense is saved, and marks the ones that
+        look like duplicates.
+      </SectionHead>
+      <p class="policies">
+        <a href={url('/wallyt/splitwise-alternative')}><Icon name="file-spreadsheet" />How to move a group from Splitwise to Wallyt</a>
+      </p>
+      <div class="csv" slot="over" aria-hidden="true">
+        <p><Icon name="file-spreadsheet" size={14} />splitwise.csv</p>
+        <pre>Date,Description,Cost,Currency,Alice,Bob,Cara
+2024-01-05,Groceries,90.00,USD,60.00,-30.00,-30.00
+2024-01-08,Rent,900.00,USD,150.00,150.00,-300.00</pre>
+      </div>
+    </Showcase>
   </section>
 
   <section class="wrap section" id="data" aria-labelledby="data-title">
-    <SectionHead title="Your data stays yours" id="data-title">
+    <SectionHead title="Your data stays yours" id="data-title" icon="lock">
       Wallyt stores what it needs to work: your name, your email, a photo if you add one, the groups
       you’re in, and the expenses and people you add. The people in your groups see them, and anyone
       you send a group’s invite link to sees its name and who’s in it. No ads, no tracking, and your
       data is never sold. You can export a group at any time, and ask for your account to be deleted
       whenever you like. The privacy policy has the full list.
     </SectionHead>
-    <p class="policies">
-      {policies.map((l) => <a href={url(l.href)}>{l.label}</a>)}
+    <ul class="promises">
+      {promises.map((x) => <li data-reveal><Icon name={x.icon} />{x.text}</li>)}
+    </ul>
+    <p class="policies spaced">
+      {policies.map((l) => <a href={url(l.href)}><Icon name={l.icon} />{l.label}</a>)}
     </p>
   </section>
 
   <section class="wrap section" id="questions" aria-labelledby="questions-title">
-    <SectionHead title="Questions people ask" id="questions-title" />
+    <SectionHead title="Questions people ask" id="questions-title" icon="message-circle-question-mark" />
     <Questions questions={questions} />
   </section>
 
   <section class="wrap section" id="maker" aria-labelledby="maker-title">
-    <SectionHead title="Who makes it" id="maker-title">
+    <SectionHead title="Who makes it" id="maker-title" icon="code-xml">
       Wallyt is designed, built and run by <a href={url('/about')}>{company.brand}</a>, the independent
       studio behind OSRS Exchange, which more than {playerCount} players have used. Questions come straight
       to us, the studio that wrote the app.
     </SectionHead>
     <p class="policies">
-      <a href={`mailto:${email}`}>{email}</a>
+      <a href={`mailto:${email}`}><Icon name="mail" />{email}</a>
     </p>
   </section>
 </Base>
 
 <style>
+  /*
+   * This page uses the whole window: the reel fills the first screen edge to edge, and the column
+   * under it is wider than the studio's pages, with headings and phones that grow on a big screen.
+   */
+  :global(:root) {
+    --wide: clamp(1040px, 80vw, 1800px);
+  }
+
   .section {
-    padding-top: clamp(96px, 12vw, 160px);
+    padding-top: clamp(96px, 12vw, 200px);
+  }
+
+  .section :global(.head h2) {
+    font-size: clamp(28px, 2.4vw + 6px, 60px);
+  }
+
+  .section :global(.head .intro) {
+    max-width: 38em;
+    font-size: clamp(16px, 0.5vw + 10px, 22px);
+  }
+
+  .section :global(.stage) {
+    grid-template-columns: repeat(2, minmax(0, clamp(270px, 15vw, 420px)));
+  }
+
+  .section :global(.features h3) {
+    font-size: clamp(17px, 0.35vw + 12px, 22px);
+  }
+
+  .section :global(.features p) {
+    font-size: clamp(15.5px, 0.3vw + 11px, 19px);
+  }
+
+  .section :global(.stage.solo) {
+    grid-template-columns: minmax(0, 54%);
+  }
+
+  .opening + .glance {
+    margin-top: clamp(40px, 5vw, 64px);
   }
 
   .policies {
@@ -220,11 +365,158 @@ const policies = [
   }
 
   .policies a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-weight: 500;
     text-decoration-color: var(--rule-strong);
   }
 
+  .policies a :global(.icon) {
+    color: var(--accent);
+  }
+
   .policies a:hover {
     text-decoration-color: var(--accent);
+  }
+
+  .policies.spaced {
+    margin-top: 28px;
+  }
+
+  /* The figures under the opening, ruled off from it. */
+  .glance {
+    margin-top: clamp(56px, 7vw, 96px);
+  }
+
+  .glance :global(.stats) {
+    margin: 0;
+    padding-top: clamp(24px, 3vw, 36px);
+    border-top: 1px solid var(--rule);
+  }
+
+  /* Always the three figures side by side, so none is left on a line of its own on a phone. */
+  .glance :global(.stats) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px clamp(16px, 4vw, 48px);
+  }
+
+  .glance :global(.stats dd) {
+    font-size: clamp(28px, 2.4vw + 6px, 64px);
+  }
+
+  /* Short promises, each ticked. */
+  .promises {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: -12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .promises li {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 36px;
+    padding: 0 14px 0 12px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .promises li :global(.icon) {
+    color: var(--accent);
+  }
+
+  /* Where each close-up hangs over its phone, as shares of the stage. */
+  :global(.hang.repeat) {
+    top: 7%;
+    right: -4%;
+    width: 45%;
+  }
+
+  :global(.hang.history) {
+    bottom: 13%;
+    left: -4%;
+    width: 50%;
+  }
+
+  :global(.hang.currency) {
+    top: 38%;
+    right: -3%;
+    width: 44%;
+  }
+
+  :global(.hang.abroad) {
+    bottom: 3%;
+    left: -3%;
+    width: 54%;
+  }
+
+  /* The file a Splitwise export gives you, lying over the corner of the first phone. */
+  .csv {
+    position: absolute;
+    z-index: 1;
+    top: 67%;
+    left: -9%;
+    width: min(64%, 380px);
+    padding: 0 0 12px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.5);
+    transform: rotate(-4deg);
+  }
+
+  .csv p {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .csv p :global(.icon) {
+    color: var(--accent);
+  }
+
+  .csv pre {
+    margin: 0;
+    padding: 0 12px;
+    overflow: hidden;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+    text-overflow: ellipsis;
+    white-space: pre;
+  }
+
+  @media (max-width: 899px) {
+    .csv {
+      left: 0;
+      width: min(70%, 380px);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) :global(.stage:not(.is-seen)) .csv {
+      opacity: 0;
+      transform: rotate(-9deg) translate(-24px, 16px);
+    }
+
+    .csv {
+      transition:
+        opacity 420ms 300ms var(--ease),
+        transform 560ms 300ms var(--spring);
+    }
   }
 </style>

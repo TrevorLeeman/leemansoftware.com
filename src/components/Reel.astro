@@ -1,0 +1,691 @@
+---
+// Wallyt's opening stage: an evening in the Wallyt landscape (the `scenery` slot, Scenery.astro),
+// with the headline over the sky and the app in the middle of it all, on one phone that plays a
+// short film for each of a few promises, one after another. The phone stands in the scene, warmed
+// on the campfire's side and cool on the moon's, and what happens in each film is said beside it in
+// a speech bubble, as one friend would tell another, at the moment it happens on screen. Anyone can
+// jump to a promise by pressing it. public/site.js runs it; without JavaScript, or with reduced
+// motion, every promise is open and the phone shows the first still screen.
+//
+// Everything moves at the scene's pace: after a breath on its last frame a film fades into the
+// evening and the next fades out of it, bubbles float in and drift away like lantern light, and the rail beside the open
+// promise fills like a fuse burning toward the next.
+//
+// The stage is dusk in both themes and runs the full width of the window. Opening a page, it fills
+// the screen under the header, with its words lined up with the page's column; the headline and the
+// phone grow with the screen. The phone still follows the visitor's theme.
+import Phone from './Phone.astro';
+import Icon from './Icon.astro';
+import type { IconName } from '../icons';
+
+interface Callout {
+  /** Seconds into the film when it's said. */
+  at: number;
+  side: 'left' | 'right';
+  /** How far down the phone it sits, as a CSS length or percentage. */
+  top: string;
+  icon?: IconName;
+  /** A row of people's initials, as the app draws them. */
+  people?: { initials: string; color: string }[];
+  strong: string;
+  text?: string;
+  /** Green, for money coming to you or a thing done. */
+  good?: boolean;
+  /** Sparks rise from it, for the moment the whole film was heading to. */
+  burst?: boolean;
+}
+
+interface Props {
+  id: string;
+  /** 1 when this opens the page and its headline is the page's. */
+  level?: 1 | 2;
+  /** Over the headline: the app's icon and name. */
+  brand?: { icon: string; name: string };
+  /** A short line under the introduction, e.g. "Coming soon to Google Play". */
+  status?: string;
+  /** The headline, a line at a time, and the last line, which glows. */
+  title: string[];
+  shine: string;
+  intro: string;
+  acts: {
+    title: string;
+    body: string;
+    /** The still screen and the film that plays over it (see Phone). */
+    shot: string;
+    film: string;
+    alt: string;
+    callouts: Callout[];
+  }[];
+}
+
+const { id, level = 2, brand, status, title, shine, intro, acts } = Astro.props;
+const Heading = level === 1 ? 'h1' : 'h2';
+---
+
+<div class="reel" data-reel data-reveal>
+  <slot name="scenery" />
+
+  <div class="pitch">
+    {brand && <p class="brand"><img src={brand.icon} alt="" width="48" height="48" />{brand.name}</p>}
+    <Heading class="title" id={id}>
+      {title.map((line) => <span>{line} </span>)}
+      <em>{shine}</em>
+    </Heading>
+    <p class="intro">{intro}</p>
+    {Astro.slots.has('actions') && <div class="actions"><slot name="actions" /></div>}
+    {status && <p class="status">{status}</p>}
+
+    <ol class="acts">
+      {
+        acts.map((a, i) => (
+          <li class:list={{ on: i === 0 }}>
+            <button type="button" data-act aria-pressed={i === 0 ? 'true' : 'false'}>
+              <span class="no">0{i + 1}</span>
+              <span class="name">{a.title}</span>
+              <span class="more">
+                <span class="body">{a.body}</span>
+              </span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  <div class="screen">
+    <div class="pool" aria-hidden="true" />
+    {
+      acts.map((a, i) => (
+        <div class:list={['take', { on: i === 0 }]} data-take>
+          <Phone shot={a.shot} film={a.film} alt={a.alt} />
+          {a.callouts.map((c) => (
+            <p class:list={['bubble', c.side, { good: c.good, burst: c.burst }]} data-at={c.at} style={`top:${c.top}`} aria-hidden="true">
+              {c.burst && <span class="sparks">{[...Array(6)].map((_, k) => <i style={`--k:${k}`} />)}</span>}
+              {c.icon && <Icon name={c.icon} size={16} />}
+              {c.people && <span class="people">{c.people.map((p) => <i style={`background:${p.color}`}>{p.initials}</i>)}</span>}
+              <strong>{c.strong}</strong>
+              {c.text && <span>{c.text}</span>}
+            </p>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .reel {
+    /* The stage's own colours: Wallyt's teal and its dog's gold, by firelight. */
+    --stage: #05100f;
+    --teal: #2dd4bf;
+    --gold: #fcab2d;
+    --gold-soft: #f6c453;
+    --ember: #ff8a3d;
+    --paper: #fbf3dc;
+    --paper-ink: #2a2216;
+    --on: #f3f7f6;
+    --on-soft: rgb(243 247 246 / 0.74);
+    --on-faint: rgb(243 247 246 / 0.16);
+    --accent: var(--gold-soft);
+    --ink: #ffffff;
+    --calm: cubic-bezier(0.25, 0.6, 0.25, 1);
+
+    /* The header's height, which the stage fills the rest of the screen under. */
+    --header: 61px;
+    /* The screen's height, in this page's own units (global.css zooms a 4K screen). */
+    --screen: calc(100svh / var(--zoom, 1));
+
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    align-items: center;
+    gap: clamp(24px, 4vw, 96px);
+    min-height: calc(var(--screen) - var(--header));
+    overflow: hidden;
+    padding-block: clamp(28px, calc(var(--screen) * 0.045), 96px);
+    padding-inline: max(var(--gutter), (100% - var(--wide)) / 2);
+    /* A dusk sky: night overhead, a little light left low down. */
+    background: linear-gradient(180deg, var(--stage) 0%, #071c1b 42%, #0e302d 70%, #173a33 100%);
+    color: var(--on);
+  }
+
+  /* The columns let the pointer through their empty space to the scene behind; what's in them
+     still takes it. */
+  .pitch,
+  .screen,
+  .pool {
+    pointer-events: none;
+  }
+
+  .pitch > *,
+  .screen > .take.on {
+    pointer-events: auto;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 clamp(18px, 2vw, 26px);
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+  }
+
+  .brand img {
+    width: 48px;
+    height: 48px;
+    border-radius: 24%;
+    box-shadow:
+      0 0 0 1px rgb(252 171 45 / 0.35),
+      0 0 28px -4px rgb(252 171 45 / 0.45),
+      0 10px 24px -8px rgb(0 0 0 / 0.6);
+  }
+
+  .title {
+    /* As tall as the screen allows too, so a short laptop screen still shows the whole stage. */
+    font-size: clamp(40px, min(5.4vw, calc(var(--screen) * 0.084)), 132px);
+    font-weight: 650;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+    text-shadow: 0 2px 30px rgb(0 0 0 / 0.35);
+  }
+
+  .title :is(span, em) {
+    display: block;
+  }
+
+  /* The last line glows like the fire: Wallyt's gold, warming slowly across the words. */
+  .title em {
+    width: fit-content;
+    font-style: normal;
+    color: var(--gold);
+    background: linear-gradient(100deg, var(--gold) 0%, #ffe3a3 30%, var(--ember) 52%, var(--gold) 72%, var(--gold) 100%) 0 0 / 260% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 24px rgb(252 171 45 / 0.25));
+    /* Room for a descender, which the clip would otherwise cut. */
+    padding-bottom: 0.08em;
+  }
+
+  .intro {
+    max-width: 30em;
+    margin: clamp(16px, 1.8vw, 24px) 0 0;
+    font-size: clamp(16px, 0.55vw + 10px, 24px);
+    line-height: 1.55;
+    color: var(--on-soft);
+    text-wrap: pretty;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: clamp(20px, 2.2vw, 28px);
+  }
+
+  /* The main button is the dog's gold, the warmest thing on the stage. */
+  .actions :global(.button.primary) {
+    border-color: transparent;
+    background: linear-gradient(180deg, #ffc35a, var(--gold));
+    color: #3a2203;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      0 10px 30px -10px rgb(252 171 45 / 0.8);
+  }
+
+  .actions :global(.button.primary:hover) {
+    background: linear-gradient(180deg, #ffcd70, #ffb53f);
+  }
+
+  .actions :global(.button:not(.primary)) {
+    border-color: var(--on-faint);
+    background: rgb(5 16 15 / 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--on);
+  }
+
+  .status {
+    margin: 14px 0 0;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--on-soft);
+  }
+
+  .acts {
+    display: grid;
+    gap: 2px;
+    margin: clamp(24px, calc(var(--screen) * 0.034), 56px) 0 0 -22px;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Each promise hangs off a thin rail. The open one's rail burns down like a fuse as its film
+     plays (site.js sets --played), with a spark at its tip; the rest wait, dimmed. */
+  .acts li {
+    position: relative;
+  }
+
+  .acts li::before,
+  .acts li::after {
+    content: '';
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--on-faint);
+  }
+
+  .acts li::after {
+    background: linear-gradient(var(--gold-soft), var(--ember));
+    box-shadow: 0 0 12px rgb(252 171 45 / 0.7);
+    transform: scaleY(var(--played, 0));
+    transform-origin: 50% 0;
+    opacity: 0;
+    transition: opacity 600ms ease;
+  }
+
+  .acts button {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 0 16px;
+    width: 100%;
+    padding: 12px 16px 12px 22px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    /* Only its number and name take the pointer, so the scene behind the rest of the row (the van
+       driving under the promises, the boat on the lake) can still be clicked. Its description is
+       only there once it's open, so there's nothing to press it for. A click on the name is still
+       the button's. */
+    pointer-events: none;
+  }
+
+  .pitch > .acts,
+  .acts li {
+    pointer-events: none;
+  }
+
+  .acts :is(.no, .name) {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  /* As wide as their words, not the row, so they only cover what they say. */
+  .acts :is(.no, .name) {
+    justify-self: start;
+  }
+
+  .no {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--on-soft);
+    transition: color 600ms ease;
+  }
+
+  .name {
+    font-size: clamp(19px, 0.7vw + 12px, 32px);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    transition: color 600ms ease;
+  }
+
+  /* A promise's words open and close by height, with no height to measure. */
+  .more {
+    grid-column: 2;
+    display: grid;
+    grid-template-rows: 1fr;
+  }
+
+  .body {
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: content-box;
+    padding-top: 6px;
+    font-size: clamp(15.5px, 0.35vw + 10px, 19px);
+    line-height: 1.55;
+    color: var(--on-soft);
+    text-wrap: pretty;
+  }
+
+  /* The open promise is as tall as the longest one (site.js measures it), so the stage keeps its
+     height as the films change. */
+  .acts li.on .body {
+    height: var(--body, auto);
+  }
+
+  /* The phone's side of the stage: every take stands in the same place, and one shows. */
+  .screen {
+    position: relative;
+    display: grid;
+    justify-items: center;
+  }
+
+  /* The light the phone stands in: firelight from below left, moonlight from above right, and its
+     own glow on the ground at its foot. */
+  .pool {
+    position: absolute;
+    z-index: -1;
+    /* Each glow stays well inside the box, so none meets its edge. */
+    inset: -30% -40%;
+    background:
+      radial-gradient(18% 5% at 50% 80%, rgb(252 171 45 / 0.3), transparent 70%),
+      radial-gradient(22% 22% at 32% 72%, rgb(255 138 61 / 0.2), transparent 70%),
+      radial-gradient(22% 20% at 70% 26%, rgb(251 230 166 / 0.12), transparent 70%),
+      radial-gradient(30% 32% at 50% 50%, rgb(45 212 191 / 0.14), transparent 72%);
+  }
+
+  /* The phone grows with the screen, but never taller than the stage has room for. */
+  .take {
+    position: relative;
+    grid-area: 1 / 1;
+    width: clamp(220px, min(23vw, (var(--screen) - var(--header) - 150px) * 0.45), 460px);
+  }
+
+  .take :global(.device) {
+    width: 100%;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.1),
+      0 0 0 1px rgb(252 171 45 / 0.22),
+      -26px 34px 70px -34px rgb(255 138 61 / 0.55),
+      22px -20px 60px -36px rgb(251 230 166 / 0.35),
+      0 48px 80px -34px rgb(0 0 0 / 0.85);
+  }
+
+  /* A speech bubble: warm paper, lit by the fire, with a tail toward the phone. */
+  .bubble {
+    position: absolute;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0.72em 1.05em;
+    border-radius: 1.2em;
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px rgb(90 58 20 / 0.12),
+      0 0 30px -6px rgb(252 171 45 / 0.45),
+      0 18px 36px -16px rgb(0 0 0 / 0.7);
+    font-size: clamp(14px, 0.3vw + 10px, 18px);
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #5b4a33;
+  }
+
+  .bubble::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 0.9em;
+    height: 0.9em;
+    background: inherit;
+    border-radius: 0 0 0.25em 0;
+    translate: 0 -50%;
+    rotate: 45deg;
+  }
+
+  /* Each hangs off its side of the phone by a share of the phone's width, so it stays on the stage. */
+  .bubble.left {
+    left: -30%;
+  }
+
+  .bubble.left::after {
+    right: -0.32em;
+    rotate: -45deg;
+  }
+
+  .bubble.right {
+    right: -26%;
+  }
+
+  .bubble.right::after {
+    left: -0.32em;
+    rotate: 135deg;
+  }
+
+  .bubble strong {
+    font-weight: 650;
+    color: var(--paper-ink);
+  }
+
+  .bubble :global(.icon) {
+    color: #0e7369;
+  }
+
+  .bubble.good {
+    background: #e2f7e9;
+  }
+
+  .bubble.good strong {
+    color: #11633f;
+  }
+
+  .people {
+    display: inline-flex;
+  }
+
+  .people i {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-left: -7px;
+    border: 2px solid var(--paper);
+    border-radius: 50%;
+    font-size: 9.5px;
+    font-style: normal;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .people i:first-child {
+    margin-left: 0;
+  }
+
+  /* Sparks that rise off the bubble the film was heading to, like the fire's. */
+  .sparks {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+  }
+
+  .sparks i {
+    position: absolute;
+    left: calc(14% + var(--k) * 14%);
+    top: 10%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px 2px rgb(252 171 45 / 0.7);
+    opacity: 0;
+  }
+
+  /*
+   * With JavaScript: one take at a time, the other promises folded to their names, and bubbles
+   * waiting for their moment. Without it everything above simply stands as written.
+   */
+  :global(.js) .take {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition:
+      opacity 600ms ease,
+      transform 900ms var(--calm);
+  }
+
+  /* The next film fades in once the last has gone, so two screens never show through each other:
+     between them, for a moment, there's only the evening. */
+  :global(.js) .take.on {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    transition:
+      opacity 900ms 550ms var(--calm),
+      transform 1300ms 550ms var(--calm);
+  }
+
+  :global(.js) .acts li:not(.on) .more {
+    grid-template-rows: 0fr;
+  }
+
+  :global(.js) .acts li:not(.on) :is(.name, .no) {
+    color: rgb(243 247 246 / 0.46);
+  }
+
+  :global(.js) .acts li:not(.on) button:hover .name {
+    color: var(--on);
+  }
+
+  :global(.js) .acts li.on::after {
+    opacity: 1;
+  }
+
+  :global(.js) .acts li.on .no {
+    color: var(--gold-soft);
+  }
+
+  :global(.js) .more {
+    transition: grid-template-rows 800ms var(--calm);
+  }
+
+  /* A bubble floats up into place as it's said, and when the next is said it drifts on upward and
+     fades, like lantern light, so there's one thing to read at a time. */
+  :global(.js) .bubble {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+    transition:
+      opacity 500ms ease,
+      transform 500ms ease;
+  }
+
+  :global(.js) .bubble.left {
+    transform-origin: 100% 50%;
+  }
+
+  :global(.js) .bubble.right {
+    transform-origin: 0 50%;
+  }
+
+  :global(.js) .bubble.show {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 700ms 60ms var(--calm),
+      transform 900ms 60ms cubic-bezier(0.3, 1.35, 0.5, 1);
+  }
+
+  :global(.js) .bubble.gone {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.96);
+    transition:
+      opacity 900ms ease,
+      transform 1200ms var(--calm);
+  }
+
+  :global(html:not(.js)) .take:not(.on) {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .title em {
+      animation: reel-warm 9s ease-in-out infinite;
+    }
+
+    .pool {
+      animation: reel-glow 6s ease-in-out infinite;
+    }
+
+    :global(.js) .take.on :global(.device) {
+      animation: reel-sway 11s ease-in-out infinite;
+    }
+
+    .bubble.show .sparks i {
+      animation: reel-spark 1400ms calc(200ms + var(--k) * 90ms) ease-out;
+    }
+  }
+
+  @keyframes reel-warm {
+    0%, 15% { background-position: 100% 0; }
+    85%, 100% { background-position: 0 0; }
+  }
+
+  @keyframes reel-glow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+  }
+
+  @keyframes reel-sway {
+    0%, 100% { transform: translateY(0) rotate(-0.4deg); }
+    50% { transform: translateY(-8px) rotate(0.4deg); }
+  }
+
+  @keyframes reel-spark {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(calc((var(--k) - 2.5) * 6px), -48px) scale(0.4); }
+  }
+
+  /* On a narrow screen the phone stands under the headline and the promises follow it, with room
+     under them for the campfire and the cabin. */
+  @media (max-width: 860px) {
+    .reel {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      min-height: 0;
+      padding-bottom: 230px;
+    }
+
+    .pitch {
+      display: contents;
+    }
+
+    .screen {
+      order: 1;
+      margin: 34px 0 6px;
+    }
+
+    /* The rail stays inside the screen's edge. */
+    .acts {
+      order: 2;
+      margin-left: 0;
+    }
+
+    .acts button {
+      padding-left: 18px;
+    }
+
+    .take {
+      width: min(58%, 250px);
+    }
+
+    .bubble {
+      padding: 8px 11px;
+      font-size: 12.5px;
+    }
+
+    /* Beside a small phone there's room for a bubble's main words only. */
+    .bubble > span:not(.sparks) {
+      display: none;
+    }
+
+    .bubble.left {
+      left: -40%;
+    }
+
+    .bubble.right {
+      right: -40%;
+    }
+  }
+</style>

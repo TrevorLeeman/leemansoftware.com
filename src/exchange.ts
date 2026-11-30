@@ -1,3 +1,4 @@
+import { url } from './url';
 import { company, discord, email, osrsPageViews, playerCount, premium, product, usd, type QA } from './site';
 
 // What the two Exchange pages say. OSRS Exchange and RS3 Exchange are one app run for two games, so
@@ -11,7 +12,20 @@ import { company, discord, email, osrsPageViews, playerCount, premium, product, 
 // rank for themselves ("Grand Exchange prices", "live GE tracker") to osrs.exchange and
 // rs3.exchange: those phrases appear only as the text of links there.
 
-export type Point = { title: string; body: string; tag?: string; link?: { label: string; href: string } };
+export type Point = {
+  title: string;
+  body: string;
+  tag?: string;
+  link?: { label: string; href: string };
+  /** A drawing of what the tool does (ExchangeArt), and what it shows in words. */
+  draw?: { kind: 'table' | 'item' | 'recipes' | 'alerts' | 'coffer' | 'sync'; alt: string };
+  /** A real screen of the point, where a page still shows one. */
+  shot?: { src: string; alt: string; side?: 'left' | 'right'; pins?: Pin[] };
+  /** Where there's no one screen to show: an icon, and a fact from the point in a few words. */
+  art?: { icon: 'bell' | 'star'; note: string };
+};
+/** A note pinned on a screen: where (as percentages of the picture as it's shown) and a few plain words. */
+export type Pin = { x: number; y: number; text: string; left?: boolean };
 export type Quote = { text: string; who: string; where: string; when?: string; image: string; width: number; height: number };
 export type Plan = { name: string; price: string; note: string; points: string[] };
 
@@ -29,6 +43,9 @@ export const exchange = (slug: 'osrs-exchange' | 'rs3-exchange') => {
   const price = `${usd(premium.monthly)} a month or ${usd(premium.annual)} a year`;
   // Each game's prices come from its own wiki.
   const wiki = osrs ? 'OSRS Wiki' : 'RuneScape Wiki';
+  // A real screen from the live site, cropped to the part a point is about.
+  const screen = (name: string) => url(`/shots/exchange/${osrs ? 'osrs' : 'rs3'}-${name}.webp`);
+  const item = osrs ? 'Dragon bones' : 'the Elder rune bar';
 
   // What a player does with the site, each with a link into the tool that does it.
   const jobs: Point[] = [
@@ -37,24 +54,53 @@ export const exchange = (slug: 'osrs-exchange' | 'rs3-exchange') => {
       tag: 'Free',
       body: 'One table of every tradeable item: buy and sell price, margin after tax, daily volume and buy limit. Sort it by profit and filter out what doesn’t trade.',
       link: { label: `${abbr} Grand Exchange prices`, href: `${site}/` },
+      shot: {
+        src: screen('table'),
+        side: 'right',
+        alt: `${p.name}’s price table: each item’s buy and sell price, margin, tax, profit, return, volume and buy limit, sorted by profit.`,
+        pins: [
+          { x: 31, y: 22, text: 'Buy it for this' },
+          { x: 45, y: 40, text: 'Sell it for this' },
+          { x: 70, y: 58, text: 'Profit after tax', left: true },
+        ],
+      },
     },
     {
       title: 'Check an item before you commit',
       tag: 'Free',
       body: 'Every item has its own page, with price and volume charts from the last 24 hours back through years of trading, so you can tell a dip from a slide.',
       link: { label: osrs ? 'Dragon bones price history' : 'Elder rune bar price history', href: p.shot.url! },
+      shot: {
+        src: screen('item'),
+        alt: `${p.name}’s page for ${item}: its buy and sell price, profit, daily volume and buy limit, above its live price chart.`,
+        pins: [
+          { x: 12, y: 33, text: 'The price right now' },
+          { x: 46, y: 22, text: 'Profit on each one' },
+          { x: 52, y: 84, text: 'Every trade today', left: true },
+        ],
+      },
     },
     {
       title: 'Earn from the skills you have',
       tag: 'Free to start',
       body: `See what each recipe makes at today’s prices. Type your RuneScape name and it shows only what your levels can make${osrs ? '' : ', up to level 120'}. Free-to-play recipes are free, and Premium opens the members’ ones.`,
       link: { label: `${abbr} recipe profit calculator`, href: `${site}/recipes` },
+      shot: {
+        src: screen('recipes'),
+        side: 'right',
+        alt: `${p.name}’s recipe list: what goes in and what comes out of each recipe, how fast it trades, and the profit on each.`,
+        pins: [
+          { x: 32, y: 70, text: 'What goes in and what comes out' },
+          { x: 78, y: 86, text: 'What making one earns', left: true },
+        ],
+      },
     },
     {
       title: 'Stop watching the screen',
       tag: 'Free to try',
       body: `Set a price on any item and get a Discord message or an email when it gets there. Alerts are checked every ${limits.alertCheck} seconds. One alert with ${limits.freeNotifications} notifications is free, and Premium gives you ${limits.alerts.premium} alerts with no limit.`,
       link: { label: `${abbr} price alerts`, href: `${site}/alerts` },
+      draw: { kind: 'alerts', alt: 'A price alert on Nature rune, set to notify by Discord and by email. When the price drops to 153 gp, a Discord message and an email arrive.' },
     },
     ...(osrs
       ? [
@@ -63,12 +109,22 @@ export const exchange = (slug: 'osrs-exchange' | 'rs3-exchange') => {
             tag: 'Free',
             body: 'Death’s Coffer values what you sacrifice at 105% of its guide price. The calculator ranks the items that save you the most gold when you fill it.',
             link: { label: 'Death’s Coffer calculator', href: `${site}/deaths-coffer` },
+            shot: {
+              src: screen('coffer'),
+              alt: 'OSRS Exchange’s Death’s Coffer list: each item’s price to buy, what the Coffer credits for it, and how much that saves.',
+              pins: [
+                { x: 27, y: 37, text: 'Costs you this', left: true },
+                { x: 41, y: 55, text: 'The Coffer counts it as this' },
+                { x: 69, y: 73, text: 'So you save this' },
+              ],
+            },
           },
           {
             title: 'Pick up where you left off',
             tag: 'Free account',
             body: 'Favourite and pin the items you trade, and a free account keeps them in step on every device you sign in on.',
             link: { label: 'OSRS Exchange quick guide', href: `${site}/quick-guide` },
+            draw: { kind: 'sync' as const, alt: 'The same favourites on a laptop and a phone: Dragon bones starred on the laptop is starred on the phone a moment later.' },
           },
         ]
       : []),
@@ -170,8 +226,8 @@ export const exchange = (slug: 'osrs-exchange' | 'rs3-exchange') => {
     {
       title: 'Proven to work and scale',
       body: osrs
-        ? `More than 4,000 automated tests cover prices, tax rules, alerts and payments, and the platform has carried more than ${playerCount} players and ${osrsPageViews} page views.`
-        : `More than 4,000 automated tests cover prices, tax rules, alerts and payments, on the platform that has run OSRS Exchange since ${company.since}.`,
+        ? `The platform has carried more than ${playerCount} players and ${osrsPageViews} page views.`
+        : `It runs on the platform that has carried OSRS Exchange since ${company.since}.`,
     },
     {
       title: 'Independent of Jagex',

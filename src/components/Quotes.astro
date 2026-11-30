@@ -13,7 +13,7 @@ interface Props {
 const { quotes, product: p } = Astro.props;
 ---
 
-<div class="community">
+<div class="community" data-reveal>
   <div class="channel">
     <span class="channel-name">
       <img class:list={['server', { pixel: p.pixelIcon }]} src={p.icon} alt="" width="24" height="24" loading="lazy" />

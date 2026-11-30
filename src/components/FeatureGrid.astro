@@ -1,49 +1,252 @@
 ---
 // Short points side by side: a title and a sentence or two each. A point can carry a small tag
 // beside its title (what plan it's on) and a link under it, worded as what the link leads to.
-interface Props {
-  features: { title: string; body: string; tag?: string; link?: { label: string; href: string } }[];
+// A point can also show the screen it's about, or a small drawing where there's no one screen to
+// show: those become cards with the picture on top, ahead of the points that have none.
+import Icon from './Icon.astro';
+import ExchangeArt from './ExchangeArt.astro';
+import Pins from './Pins.astro';
+import type { IconName } from '../icons';
+
+interface Feature {
+  title: string;
+  body: string;
+  /** An icon for the point, set in a tinted tile beside or above it. */
+  icon?: IconName;
+  tag?: string;
+  link?: { label: string; href: string };
+  /** A real screen of the thing, 1100 by 688. `side` is the edge of it to keep when it's cropped. */
+  shot?: { src: string; alt: string; side?: 'left' | 'right'; pins?: { x: number; y: number; text: string; left?: boolean }[] };
+  /** In place of a screen: a drawing of what the tool does (ExchangeArt), and what it shows in words. */
+  draw?: { kind: 'table' | 'item' | 'recipes' | 'alerts' | 'coffer' | 'sync'; alt: string };
+  /** In place of a screen: an icon in widening rings over a line in the code face. */
+  art?: { icon: 'bell' | 'star'; note: string };
 }
 
-const { features } = Astro.props;
+const icons = {
+  bell: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4l2-2ZM10 21a2 2 0 0 0 4 0',
+  star: 'm12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1-5.4-2.9-5.4 2.9 1.1-6.1-4.5-4.3 6.1-.8L12 3Z',
+};
+
+interface Props {
+  features: Feature[];
+  /** One under another, ruled off, for a narrow column beside a picture. */
+  stack?: boolean;
+}
+
+const { features, stack = false } = Astro.props;
+const shown = features.filter((f) => f.shot || f.art || f.draw);
+const plain = features.filter((f) => !f.shot && !f.art && !f.draw);
 // Four sit in one row of four rather than three and one left over.
-const columns = features.length === 4 ? 4 : 3;
+// The few left over after the cards share one row between them.
+const columns = stack ? 1 : plain.length === 4 ? 4 : shown.length && plain.length < 3 ? plain.length : 3;
 const external = (href: string) => href.startsWith('http');
 // A tag follows the title inside its heading, so the title's own last two words are joined here,
 // which src/middleware.ts can't do for it.
-const bound = (title: string) => title.replace(/ (\S+)$/, '\u00a0$1');
+const bound = (title: string) => title.replace(/ (\S+)$/, ' $1');
 ---
 
-<ul class="features" style={`--columns: ${columns}`}>
-  {
-    features.map((f) => (
-      <li>
-        <h3>
-          {f.tag ? bound(f.title) : f.title}
-          {f.tag && <span class="tag">{f.tag}</span>}
-        </h3>
-        <p>{f.body}</p>
-        {f.link && (
-          <a class="more" href={f.link.href} rel={external(f.link.href) ? 'noopener' : undefined}>
-            {f.link.label}
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              {external(f.link.href) ? <path d="M7 17 17 7M8 7h9v9" /> : <path d="M5 12h14M13 6l6 6-6 6" />}
-            </svg>
-          </a>
-        )}
-      </li>
-    ))
-  }
-</ul>
+{
+  shown.length > 0 && (
+    <ul class="shown" style="--columns: 2">
+      {shown.map((f, i) => (
+        <li data-reveal style={`--stagger: ${(i * 1.5).toFixed(1)}s`}>
+          {f.draw ? (
+            <div class="shot drawn">
+              <ExchangeArt kind={f.draw.kind} label={f.draw.alt} />
+            </div>
+          ) : f.shot ? (
+            <div class:list={['shot', f.shot.side ?? 'left']}>
+              <img src={f.shot.src} alt={f.shot.alt} width="1400" height="876" loading="lazy" decoding="async" />
+              {f.shot.pins && <Pins pins={f.shot.pins} />}
+            </div>
+          ) : (
+            <div class="shot art" aria-hidden="true">
+              <span class="rings">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d={icons[f.art!.icon]} />
+                </svg>
+              </span>
+              <small>{f.art!.note}</small>
+            </div>
+          )}
+          <div class="words">
+            <h3>
+              {f.tag ? bound(f.title) : f.title}
+              {f.tag && <span class="tag">{f.tag}</span>}
+            </h3>
+            <p>{f.body}</p>
+            {f.link && (
+              <a class="more" href={f.link.href} rel={external(f.link.href) ? 'noopener' : undefined}>
+                {f.link.label}
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  {external(f.link.href) ? <path d="M7 17 17 7M8 7h9v9" /> : <path d="M5 12h14M13 6l6 6-6 6" />}
+                </svg>
+              </a>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+{
+  plain.length > 0 && (
+    <ul class:list={['features', { stack, after: shown.length > 0 }]} style={`--columns: ${columns}`}>
+      {plain.map((f) => (
+        <li data-reveal class:list={{ marked: f.icon }}>
+          {f.icon && <Icon name={f.icon} tile="md" />}
+          <h3>
+            {f.tag ? bound(f.title) : f.title}
+            {f.tag && <span class="tag">{f.tag}</span>}
+          </h3>
+          <p>{f.body}</p>
+          {f.link && (
+            <a class="more" href={f.link.href} rel={external(f.link.href) ? 'noopener' : undefined}>
+              {f.link.label}
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                {external(f.link.href) ? <path d="M7 17 17 7M8 7h9v9" /> : <path d="M5 12h14M13 6l6 6-6 6" />}
+              </svg>
+            </a>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 <style>
-  .features {
+  .features,
+  .shown {
     display: grid;
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
     gap: 36px clamp(28px, 4vw, 56px);
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  /* Points with a screen: a card each, the screen on top. */
+  .shown {
+    gap: clamp(16px, 2vw, 24px);
+  }
+
+  .shown li {
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    background: var(--surface);
+    transition: border-color 300ms ease;
+  }
+
+  .shown li:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--rule-strong));
+  }
+
+  /*
+   * The screen is shown a quarter larger than the card and cropped to one side, so its figures are
+   * large enough to read. The products are dark, so its frame is too.
+   */
+  .shot {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    border-bottom: 1px solid var(--rule);
+    background: #0b0b0c;
+  }
+
+  .shot img {
+    width: 125%;
+    max-width: none;
+    height: auto;
+    transition: transform 900ms var(--ease);
+  }
+
+  .shot.right img {
+    margin-left: -25%;
+  }
+
+  .shown li:hover .shot img {
+    transform: scale(1.025);
+  }
+
+  .shot.left img {
+    transform-origin: 0 0;
+  }
+
+  .shot.right img {
+    transform-origin: 100% 0;
+  }
+
+  /* A drawing in place of a screen: an icon at the centre of rings that widen and fade. */
+  .art {
+    position: relative;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 28px;
+    background:
+      linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px) 50% 50% / 28px 28px,
+      linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px) 50% 50% / 28px 28px,
+      radial-gradient(60% 70% at 50% 45%, color-mix(in srgb, var(--brand-dark, var(--accent)) 22%, #0b0b0c), #0b0b0c);
+    color: var(--brand-dark, var(--accent));
+  }
+
+  .rings {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 12%, #0b0b0c);
+  }
+
+  .rings::before,
+  .rings::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    opacity: 0;
+    animation: ring 2.4s ease-out infinite;
+  }
+
+  .rings::after {
+    animation-delay: 1.2s;
+  }
+
+  @keyframes ring {
+    0% {
+      opacity: 0.55;
+      transform: scale(1);
+    }
+
+    100% {
+      opacity: 0;
+      transform: scale(2.5);
+    }
+  }
+
+  .art small {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.55);
+  }
+
+  .words {
+    padding: 20px 22px 24px;
+  }
+
+  /* The points without a screen follow, with room between the two. */
+  .after {
+    margin-top: clamp(32px, 4vw, 48px);
+  }
+
+  .after p {
+    max-width: 40em;
   }
 
   /* A tag always sits on its own line under the title, so a row of points lines up. */
@@ -56,6 +259,14 @@ const bound = (title: string) => title.replace(/ (\S+)$/, '\u00a0$1');
     font-size: 17px;
     font-weight: 600;
     letter-spacing: -0.015em;
+  }
+
+  /* On a card the tag sits beside the title, where there's room for both. */
+  .shown h3 {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
   }
 
   .tag {
@@ -94,16 +305,70 @@ const bound = (title: string) => title.replace(/ (\S+)$/, '\u00a0$1');
   .more svg {
     flex: none;
     color: var(--accent);
+    transition: transform 220ms var(--ease);
   }
 
-  @media (max-width: 900px) {
-    .features {
+  .more:hover svg {
+    transform: translateX(3px);
+  }
+
+  .more[rel]:hover svg {
+    transform: translate(2px, -2px);
+  }
+
+  /* A point's icon sits above it in a row of points, and beside it in a stack. */
+  .features li > :global(.icon-tile) {
+    margin-bottom: 14px;
+  }
+
+  .stack .marked {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 16px;
+  }
+
+  .stack .marked > :global(.icon-tile) {
+    grid-row: 1 / span 3;
+    margin: 2px 0 0;
+  }
+
+  .stack .marked > :not(:global(.icon-tile)) {
+    grid-column: 2;
+  }
+
+  .stack {
+    gap: 0;
+  }
+
+  .stack li {
+    padding-block: 20px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .stack li:last-child {
+    padding-bottom: 0;
+  }
+
+  @media (max-width: 1000px) {
+    .shown {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
+  @media (max-width: 900px) {
+    .features:not(.stack) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 680px) {
+    .shown {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   @media (max-width: 600px) {
-    .features {
+    .features:not(.stack) {
       grid-template-columns: minmax(0, 1fr);
       gap: 24px;
     }

@@ -1,6 +1,7 @@
 ---
 // The top of a product's subsite: its name, what it does for you, the one thing to do next, and a
-// real screen. Web products stack the text over a wide browser; an app sits beside its phone.
+// real screen. Web products stack the text over a wide browser; an app sits beside its phone, or
+// beside whatever the page puts in the `screen` slot (Wallyt's three phones).
 import type { Product } from '../site';
 import Screen from './Screen.astro';
 
@@ -26,13 +27,15 @@ const wide = p.shot.frame === 'browser';
       {status && <p class="status">{status}</p>}
       <div class="actions"><slot name="actions" /></div>
     </div>
-    <Screen
-      product={p}
-      eager
-      class="hero-screen"
-      href={wide ? p.shot.url : undefined}
-      sizes="(min-width: 3000px) 2100px, (min-width: 1100px) min(1400px, 72vw), 100vw"
-    />
+    <slot name="screen">
+      <Screen
+        product={p}
+        eager
+        class="hero-screen"
+        href={wide ? p.shot.url : undefined}
+        sizes="(min-width: 3000px) 2100px, (min-width: 1100px) min(1400px, 72vw), 100vw"
+      />
+    </slot>
   </div>
 </section>
 
@@ -99,6 +102,23 @@ const wide = p.shot.frame === 'browser';
   .actions:empty {
     display: none;
   }
+
+  /* The opening lines arrive one after another, top to bottom. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-text > * {
+      animation: rise-in 500ms var(--ease) backwards;
+    }
+
+    .hero-text > :nth-child(2) { animation-delay: 50ms; }
+    .hero-text > :nth-child(3) { animation-delay: 100ms; }
+    .hero-text > :nth-child(4) { animation-delay: 150ms; }
+    .hero-text > :nth-child(5) { animation-delay: 200ms; }
+
+    .wide .hero-grid > :global(.screen) {
+      animation: rise-in 620ms 140ms var(--ease) backwards;
+    }
+  }
+
 
   .hero-grid > :global(.phone) {
     width: clamp(220px, 24vw, 300px);

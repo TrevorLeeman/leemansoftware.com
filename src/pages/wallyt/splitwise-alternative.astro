@@ -1,6 +1,7 @@
 ---
 import { url } from '../../url';
 import Doc from '../../layouts/Doc.astro';
+import Phone from '../../components/Phone.astro';
 import { comingSoon, company, email, product, type QA } from '../../site';
 
 const wallyt = product('wallyt');
@@ -91,6 +92,12 @@ const questions: QA[] = [
     <li>Import. Then share the group’s invite link, and each person picks which one they are.</li>
   </ol>
 
+  <figure class="screens">
+    <Phone shot="import-match" alt="Wallyt’s Import from Splitwise, step 1 of 2, Match people: Alice, Bob and Cara in the file, each matched to someone in the group, with why." />
+    <Phone shot="import-review" alt="Step 2 of 2, Review and import: 11 rows will come in and 1 is skipped, with a total for each currency, above the Import 11 expenses button." />
+    <figcaption>The import’s two steps in Wallyt: who each person in the file is, then everything that will come in.</figcaption>
+  </figure>
+
   <h2>What comes across</h2>
   <ul>
     <li>Expenses and payments, with their dates, descriptions and categories. Rows of zero are skipped, and a row Wallyt can’t read is listed for you instead of imported.</li>
@@ -157,6 +164,25 @@ const questions: QA[] = [
 </Doc>
 
 <style>
+  /* The two steps of the import, side by side under the list that describes them. */
+  .screens {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 250px));
+    gap: 28px clamp(16px, 4vw, 32px);
+    margin: 2em 0 2.4em;
+  }
+
+  .screens :global(.device) {
+    width: 100%;
+  }
+
+  .screens figcaption {
+    grid-column: 1 / -1;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
   .fineprint {
     margin-top: 2.4em;
     font-family: var(--mono);

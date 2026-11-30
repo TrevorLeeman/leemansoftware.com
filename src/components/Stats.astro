@@ -1,7 +1,10 @@
 ---
 // A few numbers that show what a product does at its scale: a large figure over a short label.
+import Icon from './Icon.astro';
+import type { IconName } from '../icons';
+
 interface Props {
-  stats: { value: string; label: string }[];
+  stats: { value: string; label: string; icon?: IconName }[];
 }
 
 const { stats } = Astro.props;
@@ -10,9 +13,10 @@ const { stats } = Astro.props;
 <dl class="stats">
   {
     stats.map((s) => (
-      <div>
+      <div data-reveal>
         <dt>{s.label}</dt>
-        <dd>{s.value}</dd>
+        <dd data-count>{s.value}</dd>
+        {s.icon && <Icon name={s.icon} tile="md" />}
       </div>
     ))
   }
@@ -32,6 +36,10 @@ const { stats } = Astro.props;
     flex-direction: column-reverse;
     justify-content: flex-end;
     gap: 4px;
+  }
+
+  .stats div > :global(.icon-tile) {
+    margin-bottom: 10px;
   }
 
   dd {

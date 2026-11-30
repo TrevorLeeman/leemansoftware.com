@@ -86,22 +86,37 @@ const action = p.site
     text-decoration-color: currentColor;
   }
 
+  /* The way into the product itself: the one filled button in the bar, in the product's color. */
   .nav-action {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     margin-left: 6px;
-    border: 1px solid var(--rule-strong);
+    border: 1px solid transparent;
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
     white-space: nowrap;
+    box-shadow: 0 6px 18px -8px var(--accent);
+    transition:
+      transform 200ms var(--ease),
+      box-shadow 200ms ease;
   }
 
-  .nav-action:hover {
-    border-color: var(--ink);
-    background: transparent;
+  nav a.nav-action:hover {
+    background: var(--accent);
+    color: var(--bg);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px -8px var(--accent);
   }
 
   .nav-action svg {
-    color: var(--accent);
+    color: currentColor;
+    transition: transform 200ms var(--ease);
+  }
+
+  .nav-action:hover svg {
+    transform: translate(2px, -2px);
   }
 
   @media (max-width: 640px) {

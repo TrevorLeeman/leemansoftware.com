@@ -1,0 +1,44 @@
+---
+// A close-up of one piece of Wallyt, lifted off its screen: a sheet or a row, captured from the app
+// on its own in the light and the dark theme (public/shots/wallyt/pieces/<name>-light.webp and
+// -dark.webp, 716 wide). Several names make one piece that turns from each to the next, for a
+// control with several states (the four ways to split).
+import { url } from '../url';
+
+// Each close-up's height at 716 wide.
+const heights: Record<string, number> = {
+  'split-equally': 1184,
+  'split-exact': 1296,
+  'split-percent': 1372,
+  'split-shares': 1404,
+  repeat: 852,
+  history: 440,
+  currency: 860,
+  abroad: 398,
+};
+
+interface Props {
+  /** The close-up's file name without its theme, or several to turn through. */
+  name: string | string[];
+  /** What it shows, for someone who can't see it. */
+  alt: string;
+  class?: string;
+}
+
+const { name, alt, class: className } = Astro.props;
+const names = Array.isArray(name) ? name : [name];
+const file = (n: string, theme: 'light' | 'dark') => url(`/shots/wallyt/pieces/${n}-${theme}.webp`);
+const tallest = Math.max(...names.map((n) => heights[n]));
+---
+
+<div class:list={['piece', { turning: names.length > 1 }, className]} style={`--ratio: 716 / ${tallest}; --count: ${names.length}`}>
+  {
+    names.map((n, i) => (
+      <picture style={`--i: ${i}; --corner: ${((32 / heights[n]) * 100).toFixed(2)}%`}>
+        <source srcset={file(n, 'dark')} media="(prefers-color-scheme: dark)" />
+        <img src={file(n, 'light')} width="716" height={heights[n]} alt={i === 0 ? alt : ''} loading="lazy" decoding="async" />
+      </picture>
+    ))
+  }
+  {names.length > 1 && <i class="tap" aria-hidden="true" />}
+</div>

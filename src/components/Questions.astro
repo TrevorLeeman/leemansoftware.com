@@ -11,7 +11,7 @@ const { questions } = Astro.props;
 <ul class="questions">
   {
     questions.map((x) => (
-      <li>
+      <li data-reveal>
         <h3>{x.q}</h3>
         <p>{x.a}</p>
       </li>

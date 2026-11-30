@@ -1,0 +1,295 @@
+---
+// How Wallyt keeps money exact, each point with a small drawing of the sum it's about: cents as
+// whole numbers, the three totals that have to agree, the leftover cent, and (when the page
+// gives a fourth point) the tests.
+import Icon from './Icon.astro';
+import type { IconName } from '../icons';
+
+interface Props {
+  /** The points, in this order: whole cents, totals agree, the odd cent, and optionally tests. */
+  points: { title: string; body: string }[];
+}
+
+const { points } = Astro.props;
+const art = ['cents', 'agree', 'odd', 'tests'];
+const marks: IconName[] = ['coins', 'scale', 'dices', 'shield-check'];
+---
+
+<ul class="cards" style={`--columns: ${points.length}`}>
+  {
+    points.map((p, i) => (
+      <li data-reveal>
+        <div class:list={['art', art[i]]} aria-hidden="true">
+          {art[i] === 'cents' && (
+            <>
+              <p class="wrong"><s>0.1 + 0.2 = 0.30000000000000004</s></p>
+              <p class="right">10¢ + 20¢ = <b>30¢</b></p>
+            </>
+          )}
+          {art[i] === 'agree' && (
+            <dl>
+              <div><dt>paid</dt><dd>$60.00</dd></div>
+              <div><dt>owed</dt><dd>$20.00 × 3</dd></div>
+              <div><dt>total</dt><dd>$60.00</dd></div>
+              <div class="verdict"><dt>all three agree</dt><dd>saved</dd></div>
+            </dl>
+          )}
+          {art[i] === 'odd' && (
+            <>
+              <p class="sum">$100.00 ÷ 3</p>
+              <ol>
+                <li><span>Ana</span><b>$33.33</b></li>
+                <li><span>Ben</span><b>$33.33</b></li>
+                <li><span>Cara</span><b>$33.33</b></li>
+                <li class="cent"><i>+1¢</i></li>
+              </ol>
+            </>
+          )}
+          {art[i] === 'tests' && (
+            <>
+              <div class="dots" />
+              <p class="passing"><b>900+</b> passing</p>
+            </>
+          )}
+        </div>
+        <h3><Icon name={marks[i]} size={18} />{p.title}</h3>
+        <p>{p.body}</p>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  /* Columns straight on the page, each under a rule, with its sum written out above its point. */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr));
+    gap: clamp(28px, 3.4vw, 72px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cards > li {
+    padding: 0;
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  h3 {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 18px 0 6px;
+    font-size: clamp(17px, 0.35vw + 12px, 22px);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  h3 :global(.icon) {
+    margin-top: 4px;
+    color: var(--accent);
+  }
+
+  .cards > li > p {
+    margin: 0;
+    font-size: clamp(15px, 0.3vw + 11px, 19px);
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  /* The drawing: a short panel of figures set in the code face. */
+  .art {
+    display: grid;
+    align-content: center;
+    gap: 8px;
+    height: clamp(150px, 8vw + 40px, 200px);
+    padding: 18px 0;
+    font-family: var(--mono);
+    font-size: clamp(12.5px, 0.3vw + 8px, 15px);
+    color: var(--ink-soft);
+  }
+
+  .art p,
+  .art dl,
+  .art ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .art b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* Whole cents: the sum a computer gets wrong in fractions, and the same sum in cents. */
+  .wrong {
+    overflow: hidden;
+    font-size: 11.5px;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wrong s {
+    text-decoration-color: #dc2626;
+  }
+
+  .right {
+    font-size: 17px;
+    color: var(--ink);
+  }
+
+  .right b {
+    color: var(--accent);
+  }
+
+  /* Totals that must agree. */
+  .agree dl {
+    display: grid;
+    gap: 5px;
+  }
+
+  .agree dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .agree dt {
+    color: var(--muted);
+  }
+
+  .agree dd {
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .agree .verdict {
+    margin-top: 5px;
+    padding-top: 9px;
+    border-top: 1px dashed var(--rule-strong);
+  }
+
+  .agree .verdict dt,
+  .agree .verdict dd {
+    color: var(--accent);
+  }
+
+  /* The odd cent: three shares of $33.33 and one cent over, which lands on someone at random. */
+  .sum {
+    color: var(--muted);
+  }
+
+  .odd ol {
+    position: relative;
+    display: grid;
+    grid-auto-rows: 22px;
+    gap: 4px;
+  }
+
+  .odd ol li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* The cent itself: one tag, beside whoever has it. It rests on Cara, the third row down. */
+  .odd .cent {
+    position: absolute;
+    top: 0;
+    right: 68px;
+    height: 22px;
+    transform: translateY(52px);
+  }
+
+  .odd i {
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    font-style: normal;
+    font-size: 11px;
+    line-height: 18px;
+    color: var(--accent);
+  }
+
+  /* Tests: nine hundred dots, forty-five across and twenty down. */
+  .tests {
+    gap: 12px;
+  }
+
+  .dots {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 45 / 20;
+    max-height: 92px;
+    background-image: radial-gradient(circle, var(--accent) 0 1.1px, transparent 1.6px);
+    background-size: calc(100% / 45) calc(100% / 20);
+    opacity: 0.85;
+  }
+
+  /* A run of the tests: a band of light passing over the dots, left to right. */
+  .dots::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 30%;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 75%, transparent), transparent);
+    transform: translateX(-110%);
+  }
+
+  .passing b {
+    color: var(--accent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* The cent hops from person to person in no particular order, and ends where it began. */
+    .odd .cent {
+      animation: cent-hop 5.4s var(--spring) infinite;
+    }
+
+    /* The dots fill in from the left once the card is on screen, then the light keeps passing. */
+    :global(.js) li:not(.is-seen) .dots {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    .dots {
+      clip-path: inset(0);
+      transition: clip-path 900ms 150ms var(--ease);
+    }
+
+    .dots::after {
+      animation: dots-run 2.8s 1.2s ease-in-out infinite;
+    }
+  }
+
+  /* Six stops, each held, with a quick hop between: Cara, Ana, Cara, Ben, Ana, Ben, and round. */
+  @keyframes cent-hop {
+    0%, 12% { transform: translateY(52px); }
+    16.6%, 29% { transform: translateY(0); }
+    33.3%, 45% { transform: translateY(52px); }
+    50%, 62% { transform: translateY(26px); }
+    66.6%, 79% { transform: translateY(0); }
+    83.3%, 95% { transform: translateY(26px); }
+    100% { transform: translateY(52px); }
+  }
+
+  @keyframes dots-run {
+    0% { transform: translateX(-110%); }
+    60%, 100% { transform: translateX(440%); }
+  }
+
+  @media (max-width: 1100px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

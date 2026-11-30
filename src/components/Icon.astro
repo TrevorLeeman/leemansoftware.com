@@ -1,0 +1,32 @@
+---
+// One icon from src/icons.ts, drawn in the current text colour. With `tile` it sits in a rounded
+// square tinted with the page's accent, the way the Wallyt app marks things (its IconTile), so an
+// icon beside a heading reads as a label and not as a button.
+import { icons, type IconName } from '../icons';
+
+interface Props {
+  name: IconName;
+  /** The icon's width and height in pixels. */
+  size?: number;
+  /** Sets the icon in a tinted rounded square: `md` beside a point, `lg` over a section's heading. */
+  tile?: 'md' | 'lg';
+  class?: string;
+}
+
+const { name, size, tile, class: className } = Astro.props;
+const px = size ?? (tile === 'lg' ? 22 : tile === 'md' ? 18 : 16);
+// The icon's shapes as markup. They come from src/icons.ts and nowhere else.
+const shapes = (icons[name] as [string, Record<string, string>][])
+  .map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).map(([key, value]) => `${key}="${value}"`).join(' ')}/>`)
+  .join('');
+---
+
+{
+  tile ? (
+    <span class:list={['icon-tile', tile, className]} aria-hidden="true">
+      <svg width={px} height={px} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" set:html={shapes} />
+    </span>
+  ) : (
+    <svg class:list={['icon', className]} width={px} height={px} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={shapes} />
+  )
+}

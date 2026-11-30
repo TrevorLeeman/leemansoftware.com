@@ -1,0 +1,187 @@
+---
+// Notes pinned onto a real screen: a dot on the thing, and a few plain words beside it, for
+// someone who has never seen the product. They land one at a time, in order, once the screen is on
+// the page: a dot on its point, then its words unfolding from it. Put it inside a positioned box
+// that holds the picture; each pin's place is a share of that box. With reduced motion or without
+// JavaScript they are simply there.
+
+interface Props {
+  /** `x` and `y` are percentages of the box. `left` puts the words to the left of the dot. */
+  pins: { x: number; y: number; text: string; left?: boolean }[];
+  /** For a screen at the top of the page: the pins land as the page opens, not when scrolled to. */
+  now?: boolean;
+  /** Hidden where the picture is narrower than this many pixels, when the words would crowd it. */
+  min?: number;
+}
+
+const { pins, now = false, min = 250 } = Astro.props;
+---
+
+<ul class:list={['pins', { now, wide: min > 400 }]} aria-hidden="true">
+  {
+    pins.map((p, i) => (
+      <li class:list={{ left: p.left }} style={`left:${p.x}%;top:${p.y}%;--i:${i}`}>
+        <i />
+        <span>{p.text}</span>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .pins {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+    container-type: size;
+    /* When the first note lands after the screen is seen, and how long each waits for the last. */
+    --first: 650ms;
+    --step: 750ms;
+  }
+
+  li {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    /* The dot sits on the point; the words run off to one side of it. */
+    transform: translate(-6px, -50%);
+    --wait: calc(var(--first) + var(--i) * var(--step));
+  }
+
+  li.left {
+    flex-direction: row-reverse;
+    transform: translate(calc(-100% + 6px), -50%);
+  }
+
+  i {
+    position: relative;
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--brand-light, var(--accent));
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.5);
+  }
+
+  /* A single ring goes out from the dot as its note lands, and then it stays still. */
+  i::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    opacity: 0;
+  }
+
+  span {
+    padding: 5px 10px;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    border-radius: 8px;
+    background: rgb(16 16 20 / 0.8);
+    backdrop-filter: blur(8px) saturate(1.3);
+    -webkit-backdrop-filter: blur(8px) saturate(1.3);
+    color: #f4f4f6;
+    font-size: clamp(11.5px, 1vw, 13px);
+    font-weight: 550;
+    line-height: 1.25;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.7);
+  }
+
+  /*
+   * One note at a time, in the order they're written: the dot lands on its point, then the words
+   * unfold out of it toward their side.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js [data-reveal]:not(.is-seen)) i,
+    .now i {
+      transform: scale(0);
+    }
+
+    :global(.js [data-reveal]:not(.is-seen)) span {
+      opacity: 0;
+      clip-path: inset(0 100% 0 0 round 8px);
+      transform: translateX(-6px);
+    }
+
+    :global(.js [data-reveal]:not(.is-seen)) li.left span {
+      clip-path: inset(0 0 0 100% round 8px);
+      transform: translateX(6px);
+    }
+
+    i {
+      transition: transform 460ms var(--wait) var(--spring);
+    }
+
+    span {
+      clip-path: inset(0 0 0 0 round 8px);
+      transition:
+        opacity 220ms calc(var(--wait) + 200ms) ease,
+        clip-path 520ms calc(var(--wait) + 200ms) var(--ease),
+        transform 520ms calc(var(--wait) + 200ms) var(--ease);
+    }
+
+    :global(.js .is-seen) i::after {
+      animation: pin-ping 900ms calc(var(--wait) + 120ms) ease-out;
+    }
+
+    /* At the top of the page the notes land as it opens, a little later so the page settles first. */
+    .now {
+      --first: 1100ms;
+    }
+
+    .now i {
+      transform: none;
+      animation: pin-dot 460ms var(--wait) var(--spring) backwards;
+    }
+
+    .now span {
+      animation: pin-words 520ms calc(var(--wait) + 200ms) var(--ease) backwards;
+    }
+
+    .now li.left span {
+      animation-name: pin-words-left;
+    }
+
+    .now i::after {
+      animation: pin-ping 900ms calc(var(--wait) + 120ms) ease-out;
+    }
+  }
+
+  @keyframes pin-dot {
+    from { transform: scale(0); }
+  }
+
+  @keyframes pin-words {
+    from { opacity: 0; clip-path: inset(0 100% 0 0 round 8px); transform: translateX(-6px); }
+  }
+
+  @keyframes pin-words-left {
+    from { opacity: 0; clip-path: inset(0 0 0 100% round 8px); transform: translateX(6px); }
+  }
+
+  @keyframes pin-ping {
+    0% { opacity: 0.8; transform: scale(1); }
+    100% { opacity: 0; transform: scale(2.6); }
+  }
+
+  /* Where a picture is too small for the words to fit on it, the notes are left off. */
+  @container (max-width: 250px) {
+    li {
+      display: none;
+    }
+  }
+
+  @container (max-width: 640px) {
+    .wide li {
+      display: none;
+    }
+  }
+</style>

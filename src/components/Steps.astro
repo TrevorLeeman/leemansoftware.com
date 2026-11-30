@@ -1,18 +1,42 @@
 ---
-// How something works, as numbered steps in the order you'd do them.
+// How something works, as numbered steps in the order you'd do them. A step can show the screen
+// it happens on: the top of a phone rising out of a tinted panel above the step's words. It can
+// also lift one piece of that screen out in front of the phone, large enough to read.
+import Phone from './Phone.astro';
+import Piece from './Piece.astro';
+import Icon from './Icon.astro';
+import type { IconName } from '../icons';
+
 interface Props {
-  steps: { title: string; body: string }[];
+  steps: {
+    title: string;
+    body: string;
+    icon?: IconName;
+    /** The screen, and a film of the step being done to play over it (see Phone). */
+    shot?: { name: string; alt: string; film?: string };
+    piece?: { name: string | string[]; alt: string };
+  }[];
 }
 
 const { steps } = Astro.props;
+const shown = steps.some((s) => s.shot);
 ---
 
-<ol class="steps">
+<ol class:list={['steps', { shown }]}>
   {
     steps.map((s) => (
-      <li>
-        <h3>{s.title}</h3>
-        <p>{s.body}</p>
+      <li data-reveal>
+        {s.shot && (
+          <div class:list={['art', { paired: s.piece }]}>
+            <Phone shot={s.shot.name} alt={s.shot.alt} film={s.shot.film} />
+            {s.piece && <Piece name={s.piece.name} alt={s.piece.alt} class="over" />}
+          </div>
+        )}
+        <div class="words">
+          {s.icon && <Icon name={s.icon} tile="md" />}
+          <h3>{s.title}</h3>
+          <p>{s.body}</p>
+        </div>
       </li>
     ))
   }
@@ -29,19 +53,102 @@ const { steps } = Astro.props;
     counter-reset: step;
   }
 
+  .shown {
+    gap: 36px clamp(20px, 2.4vw, 32px);
+  }
+
   li {
-    padding-top: 16px;
-    border-top: 1px solid var(--rule-strong);
     counter-increment: step;
   }
 
-  li::before {
+  .words {
+    padding-top: 16px;
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .shown .words {
+    border-top: 0;
+    padding-top: 22px;
+  }
+
+  .words::before {
     content: '0' counter(step);
     display: block;
     margin-bottom: 10px;
     font-family: var(--mono);
     font-size: 12.5px;
     color: var(--accent);
+  }
+
+  /* With an icon, the step's number stands beside it. */
+  .words:has(> :global(.icon-tile)) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0 12px;
+  }
+
+  .words:has(> :global(.icon-tile))::before {
+    order: 1;
+    margin: 0;
+  }
+
+  .words > :global(.icon-tile) {
+    margin-bottom: 14px;
+  }
+
+  .words:has(> :global(.icon-tile)) :is(h3, p) {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+
+  /*
+   * The panel: the product's color washed over the page's, a faint grid, and the phone standing in
+   * it with its lower part out of sight, so the part of the screen that matters fills the panel.
+   */
+  .art {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1 / 1.1;
+    border: 1px solid var(--rule);
+    border-radius: 18px;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
+      radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface));
+    transition: border-color 300ms ease;
+  }
+
+  .art :global(.device) {
+    width: 60%;
+    margin: 8% auto 0;
+    transition: transform 600ms var(--ease);
+  }
+
+  /* With a piece lifted out, the phone steps to the left and the piece stands in front of it. */
+  .paired :global(.device) {
+    width: 54%;
+    margin-left: 5%;
+  }
+
+  .art :global(.over) {
+    position: absolute;
+    top: 15%;
+    right: 5%;
+    width: 57%;
+    transition: transform 600ms var(--ease);
+  }
+
+  li:hover .art :global(.over) {
+    transform: translateY(-2%) scale(1.015);
+  }
+
+  li:hover .art {
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--rule-strong));
+  }
+
+  li:hover .art :global(.device) {
+    transform: translateY(-2.5%);
   }
 
   h3 {
@@ -58,10 +165,31 @@ const { steps } = Astro.props;
     text-wrap: pretty;
   }
 
-  @media (max-width: 760px) {
+  @media (max-width: 860px) {
     .steps {
       grid-template-columns: minmax(0, 1fr);
       gap: 22px;
+    }
+
+    .shown {
+      gap: 40px;
+    }
+
+    .art {
+      aspect-ratio: 1 / 0.92;
+    }
+
+    .art :global(.device) {
+      width: min(56%, 260px);
+    }
+
+    .paired :global(.device) {
+      width: min(50%, 240px);
+      margin-left: 6%;
+    }
+
+    .art :global(.over) {
+      width: min(54%, 280px);
     }
   }
 </style>

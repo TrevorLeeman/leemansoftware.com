@@ -1,0 +1,34 @@
+---
+// A real screen from Wallyt in a phone outline. Each screen was captured from the app in its light
+// and its dark theme (public/shots/wallyt/<shot>-light.webp and -dark.webp, 780 by 1688), and the
+// phone shows whichever matches the visitor's own theme. The outline is `.device` in global.css.
+import { url } from '../url';
+
+interface Props {
+  /** The screen's file name, without its theme: "home", "split", "settle". */
+  shot: string;
+  /** What the screen shows, for someone who can't see it. Leave empty when the text beside it says it. */
+  alt?: string;
+  eager?: boolean;
+  class?: string;
+  /** Show only the light or the dark screen, whatever the visitor's theme. */
+  scheme?: 'light' | 'dark';
+  /**
+   * A film of the app to play over the screen, filmed from the same place the screen was taken
+   * (public/shots/wallyt/<film>-light.mp4 and -dark.mp4). It plays while the phone is on screen,
+   * and not at all with reduced motion or without JavaScript, when the still screen is what shows.
+   */
+  film?: string;
+}
+
+const { shot, alt = '', eager = false, class: className, scheme, film } = Astro.props;
+const file = (theme: 'light' | 'dark') => url(`/shots/wallyt/${shot}-${theme}.webp`);
+---
+
+<figure class:list={['device', className]}>
+  <picture>
+    {!scheme && <source srcset={file('dark')} media="(prefers-color-scheme: dark)" />}
+    <img src={file(scheme ?? 'light')} width="780" height="1688" alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  </picture>
+  {film && <video data-film data-light={url(`/shots/wallyt/${film}-light.mp4`)} data-dark={url(`/shots/wallyt/${film}-dark.mp4`)} width="780" height="1688" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" />}
+</figure>
