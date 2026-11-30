@@ -15,6 +15,8 @@ interface Props {
 
 const { product: p, quote, flip = false, eager = false } = Astro.props;
 const host = p.site && new URL(p.site).hostname.replace(/^www\./, '');
+// An app whose home is this site (Wallyt) gets a sign-in link to its web version instead.
+const app = !p.site && p.app;
 ---
 
 <article id={p.slug} class:list={['product', p.shot.frame, { flip }]} style={`--brand: ${p.color}`}>
@@ -46,6 +48,16 @@ const host = p.site && new URL(p.site).hostname.replace(/^www\./, '');
         p.site && (
           <a class="go" href={p.site} rel="noopener">
             Open {host}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7M8 7h9v9" />
+            </svg>
+          </a>
+        )
+      }
+      {
+        app && (
+          <a class="go" href={app} rel="noopener">
+            Sign in to {p.name} on the web
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M7 17 17 7M8 7h9v9" />
             </svg>

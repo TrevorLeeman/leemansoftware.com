@@ -20,7 +20,7 @@ Contact: ${email}. The Exchange sites' Discord: ${discord}
 ${products
   .map(
     (p) =>
-      `- [${p.name}](${page(`/${p.slug}/`)}): ${p.definition} ${p.terms.replace(' · ', '. ')}. Platform: ${p.platforms}${p.status === 'soon' ? `. ${comingSoon}` : ''}.${p.site ? ` The product itself: ${p.site}` : ''}`,
+      `- [${p.name}](${page(`/${p.slug}/`)}): ${p.definition} ${p.terms.replace(' · ', '. ')}. Platform: ${p.platforms}${p.status === 'soon' ? `. ${comingSoon}` : ''}.${p.site ? ` The product itself: ${p.site}` : ''}${p.app ? ` Sign in on the web: ${p.app}` : ''}`,
   )
   .join('\n')}
 

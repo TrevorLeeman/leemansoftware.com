@@ -2,10 +2,9 @@
 import { url } from '../../url';
 import Doc from '../../layouts/Doc.astro';
 import Phone from '../../components/Phone.astro';
-import { comingSoon, company, email, product, type QA } from '../../site';
+import { company, email, product, wallytOnPlay, type QA } from '../../site';
 
 const wallyt = product('wallyt');
-const live = wallyt.status === 'live';
 
 // How the import works is checked against the Wallyt app (docs/product.md, Import and Export) on
 // 2026-10-04. Everything here is a fact about Wallyt; nothing says what Splitwise does or lacks.
@@ -45,7 +44,7 @@ const questions: QA[] = [
   <p>
     Wallyt keeps track of shared costs and who owes whom, the job you use Splitwise for. It’s free,
     with no ads, and it can import a group you already have, so you don’t start again from nothing.
-    {live ? ' Wallyt is on Google Play for Android.' : ` ${comingSoon}.`}
+    {' '}<a href={wallyt.app} rel="noopener">Sign in to Wallyt on the web</a>{wallytOnPlay ? ', or get it on Google Play for Android.' : ' and import your group today.'}
   </p>
 
   <div class="callout">
@@ -136,7 +135,7 @@ const questions: QA[] = [
 
   <h2>What Wallyt doesn’t do yet</h2>
   <ul>
-    <li>There’s no iPhone app yet. Wallyt is launching on Android first.</li>
+    <li>There’s no iPhone app yet. On an iPhone, use Wallyt in Safari.</li>
     <li>There’s no offline mode, so adding or changing an expense needs a connection.</li>
     <li>There are no push notifications yet.</li>
     <li>Wallyt doesn’t move money or connect to a bank. It keeps the record, and you pay each other however you like.</li>

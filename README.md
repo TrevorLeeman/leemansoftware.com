@@ -38,6 +38,8 @@ mise run check        # type-check, build into dist/, and check the built site
 mise run cards        # remake public/og.png from /cards/studio (needs dev running, and Chrome)
 ```
 
+Wallyt's sign-in links (`wallytAppUrl` in `src/site.ts`) go to the Wallyt repo's local web app at `http://localhost:8081` under `mise run dev`, and to `https://wallyt.leemansoftware.com` in a build. Set `PUBLIC_WALLYT_APP_URL` to send them anywhere else.
+
 ## Layout
 
 | Path | Page |

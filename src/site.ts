@@ -68,8 +68,18 @@ export const organizationRef = { '@id': organization['@id'] };
 export const jagexNotice =
   'OSRS Exchange and RS3 Exchange are independent and not affiliated with Jagex Ltd. RuneScape and Old School RuneScape are trademarks of Jagex Ltd.';
 
-/** Wallyt's Google Play listing. Linked once Wallyt's status is 'live'. */
-export const wallytPlayUrl = 'https://play.google.com/store/apps/details?id=com.wallyt.app';
+/**
+ * Wallyt in a browser, where its sign-in links go. Under `astro dev` that's the Wallyt repo's local
+ * Expo web server (`mise run dev` there serves it on :8081); a build links production.
+ * PUBLIC_WALLYT_APP_URL overrides either, e.g. to check production links from the dev server.
+ */
+export const wallytAppUrl: string =
+  import.meta.env.PUBLIC_WALLYT_APP_URL || (import.meta.env.DEV ? 'http://localhost:8081' : 'https://wallyt.leemansoftware.com');
+
+/** Wallyt's Google Play listing. Linked only once `wallytOnPlay` is true. */
+export const wallytPlayUrl = 'https://play.google.com/store/apps/details?id=com.leemansoftware.expenses';
+/** Whether the Google Play listing is public. Until it is, Wallyt is live on the web only. */
+export const wallytOnPlay = false;
 
 export type Link = { label: string; href: string; external?: boolean };
 
@@ -95,6 +105,8 @@ export type Product = {
   href: string;
   /** The product itself, when it lives somewhere else (a website, a store listing). */
   site?: string;
+  /** The product in a browser, when its home is still this site (Wallyt): where you sign in. */
+  app?: string;
   icon: string;
   /** Pixel-art icons are scaled without smoothing. */
   pixelIcon?: boolean;
@@ -206,9 +218,10 @@ export const products: Product[] = [
       'Split rent, trips and dinners without a spreadsheet. Everyone in the group sees the same balances, in any of 161 currencies, and when it’s time to settle, Wallyt cuts the payments down to as few as it can.',
     terms: 'Free, no ads',
     card: ['Split rent, trips', 'and dinners.'],
-    platforms: 'Android',
-    status: 'soon',
+    platforms: 'Web, with Android coming to Google Play',
+    status: 'live',
     href: url('/wallyt'),
+    app: wallytAppUrl,
     icon: url('/products/wallyt.webp'),
     color: '#0f766e',
     colorDark: '#2dd4bf',

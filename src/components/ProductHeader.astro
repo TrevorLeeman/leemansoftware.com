@@ -1,7 +1,7 @@
 ---
 // A product subsite's header: the product's own name and links, with the studio credited beside it.
 import { url, withoutBase } from '../url';
-import { company, wallytPlayUrl, type Product } from '../site';
+import { company, wallytOnPlay, wallytPlayUrl, type Product } from '../site';
 
 interface Props {
   product: Product;
@@ -11,12 +11,14 @@ const { product: p } = Astro.props;
 const path = withoutBase(Astro.url.pathname);
 const current = (href: string) => (withoutBase(href) === path ? 'page' : undefined);
 const host = (href: string) => new URL(href).hostname.replace(/^www\./, '');
-// The one action a visitor most likely came for: open the website, or get the app once it's out.
+// The one action a visitor most likely came for: open the website, or sign in to the app.
 const action = p.site
   ? { label: 'Open', detail: host(p.site), href: p.site }
-  : p.status === 'live'
-    ? { label: 'Get it', detail: 'on Google Play', href: wallytPlayUrl }
-    : undefined;
+  : p.app
+    ? { label: 'Sign in', detail: `to ${p.name}`, href: p.app }
+    : p.status === 'live' && wallytOnPlay
+      ? { label: 'Get it', detail: 'on Google Play', href: wallytPlayUrl }
+      : undefined;
 ---
 
 <header class="site-header">

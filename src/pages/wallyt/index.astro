@@ -13,18 +13,18 @@ import Piece from '../../components/Piece.astro';
 import Icon from '../../components/Icon.astro';
 import type { IconName } from '../../icons';
 import Questions from '../../components/Questions.astro';
-import { comingSoon, company, email, organizationRef, playerCount, product, wallytPlayUrl, type QA } from '../../site';
+import { company, email, organizationRef, playerCount, product, wallytOnPlay, wallytPlayUrl, type QA } from '../../site';
 
 // Written for the person who has just been sent a Wallyt invite, or is looking for a way off
 // Splitwise, and wants to know what the app does with their money before they put a trip in it.
 
 const wallyt = product('wallyt');
-const live = wallyt.status === 'live';
-// Until it's out, nothing here says you can get it.
-const what = live ? 'a free Android app for splitting shared costs' : 'a free app for splitting shared costs, coming soon to Android';
-const description = live
-  ? 'Wallyt is a free Android app for splitting shared costs: split any way, use any of 161 currencies, and settle up in fewer payments.'
-  : 'Wallyt is a free app for splitting shared costs, coming soon to Android: split any way, use 161 currencies, and settle up in fewer payments.';
+// Live on the web now; the Google Play link appears once the listing is public (wallytOnPlay).
+const app = wallyt.app!;
+const what = wallytOnPlay ? 'a free app for splitting shared costs, on the web and Android' : 'a free app for splitting shared costs that runs in your browser';
+const description = wallytOnPlay
+  ? 'Wallyt is a free app for splitting shared costs, on the web and Android: split any way, use 161 currencies, and settle up in fewer payments.'
+  : 'Wallyt is a free app for splitting shared costs that runs in your browser: split any way, use 161 currencies, and settle up in fewer payments.';
 
 // Everything below is checked against the Wallyt app (docs/product.md, docs/decisions.md) on 2026-10-04.
 // The screens are the app's own, captured on 2026-11-29 from its demo groups in the light and the
@@ -133,12 +133,12 @@ const exact = [
 const questions: QA[] = [
   { q: 'Is Wallyt free?', a: 'Yes. Wallyt is free, with no ads.' },
   {
-    q: 'When does Wallyt come out?',
-    a: live
-      ? 'Wallyt is out now on Google Play for Android.'
-      : `Wallyt is in testing and is coming to Google Play first. Email ${email} and you’ll get one message when it’s out.`,
+    q: 'Where can I use Wallyt?',
+    a: wallytOnPlay
+      ? `In any web browser at ${new URL(app).host}, on a phone or a computer, and in the Android app on Google Play.`
+      : `In any web browser at ${new URL(app).host}, on a phone or a computer. The Android app is coming to Google Play.`,
   },
-  { q: 'Is there an iPhone version?', a: 'Not yet. Wallyt is launching on Android first.' },
+  { q: 'Is there an iPhone app?', a: 'Not yet. On an iPhone, use Wallyt in Safari.' },
   {
     q: 'Do my friends need Wallyt before I can add them?',
     a: 'No. Add them by name and start splitting. When they open your invite link they pick which person they are and take over that spot, with everything already split with them.',
@@ -181,16 +181,16 @@ const policies: { href: string; label: string; icon: IconName }[] = [
   description={description}
   questions={questions}
   schema={{
-    '@type': 'MobileApplication',
+    '@type': 'WebApplication',
     name: 'Wallyt',
     description: wallyt.definition,
-    url: `${company.url}/wallyt/`,
-    operatingSystem: 'Android',
+    url: app,
+    operatingSystem: wallytOnPlay ? 'Web, Android' : 'Web',
     applicationCategory: 'FinanceApplication',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     publisher: organizationRef,
     creator: organizationRef,
-    ...(live ? { installUrl: wallytPlayUrl } : {}),
+    ...(wallytOnPlay ? { installUrl: wallytPlayUrl } : {}),
   }}
 >
   <section class="opening">
@@ -201,21 +201,12 @@ const policies: { href: string; label: string; icon: IconName }[] = [
       title={['Split it.', 'Settle it.']}
       shine="Stay friends."
       intro={`Wallyt is ${what}. Add what you paid for the rent, the trip or the dinner, and everyone in the group sees the same balances.`}
-      status={live ? undefined : comingSoon}
       acts={acts}
     >
       <Scenery slot="scenery" />
       <Fragment slot="actions">
-        {
-          live ? (
-            <a class="button primary" href={wallytPlayUrl} rel="noopener">Get it on Google Play</a>
-          ) : (
-            <a class="button primary" href={`mailto:${email}?subject=Tell%20me%20when%20Wallyt%20launches`}>
-              <Icon name="bell" />
-              Tell me when it launches
-            </a>
-          )
-        }
+        <a class="button primary" href={app} rel="noopener">Sign in to Wallyt <Icon name="arrow-right" /></a>
+        {wallytOnPlay && <a class="button" href={wallytPlayUrl} rel="noopener">Get it on Google Play</a>}
         <a class="button" href="#how">How settling up works <Icon name="arrow-down" /></a>
       </Fragment>
     </Reel>

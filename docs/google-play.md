@@ -36,7 +36,7 @@ Google Cloud OAuth consent screen (Sign in with Google), Branding:
 
 The deletion page shows "Wallyt, by Leeman Software". If the Play developer name is "Leeman Group LLC" instead, change that line (`meta` in `src/pages/wallyt/delete-account.astro`) to match it exactly.
 
-When Wallyt goes live, set its `status` to `'live'` in `src/site.ts`. Every "coming soon" line then becomes a Get it on Google Play link to `wallytPlayUrl`.
+Wallyt is live on the web (its `app` in `src/site.ts`, linked from the hero, the header and the home page). When the Play listing is public, set `wallytOnPlay` to `true` in `src/site.ts`: a Get it on Google Play button joins the sign-in one, and the copy and schema say Android.
 
 ## Before the first upload
 
