@@ -1,0 +1,280 @@
+---
+// One of Wallyt's films in its phone, with what happens in it said beside it in speech bubbles, as
+// one friend would tell another, each at the second of the film it happens (site.js shows them).
+// The phone stands in firelight: warmed on one side, cool on the other. Story.astro places them.
+import Phone from './Phone.astro';
+import Icon from './Icon.astro';
+import type { IconName } from '../icons';
+
+export interface Callout {
+  /** Seconds into the film when it's said. */
+  at: number;
+  side: 'left' | 'right';
+  /** How far down the phone it sits, as a CSS length or percentage. */
+  top: string;
+  icon?: IconName;
+  /** A row of people's initials, as the app draws them. */
+  people?: { initials: string; color: string }[];
+  strong: string;
+  text?: string;
+  /** Green, for money coming to you or a thing done. */
+  good?: boolean;
+  /** Sparks rise from it, for the moment the whole film was heading to. */
+  burst?: boolean;
+}
+
+interface Props {
+  /** The still screen and the film that plays over it (see Phone). */
+  shot: string;
+  film: string;
+  alt: string;
+  callouts: Callout[];
+  /** Showing now. A take that stands on its own is always showing. */
+  on?: boolean;
+}
+
+const { shot, film, alt, callouts, on = false } = Astro.props;
+---
+
+<div class:list={['take', { on }]} data-take>
+  <Phone shot={shot} film={film} alt={alt} />
+  {
+    callouts.map((c) => (
+      <p class:list={['bubble', c.side, { good: c.good, burst: c.burst }]} data-at={c.at} style={`top:${c.top}`} aria-hidden="true">
+        {c.burst && <span class="sparks">{[...Array(6)].map((_, k) => <i style={`--k:${k}`} />)}</span>}
+        {c.icon && <Icon name={c.icon} size={16} />}
+        {c.people && <span class="people">{c.people.map((p) => <i style={`background:${p.color}`}>{p.initials}</i>)}</span>}
+        <strong>{c.strong}</strong>
+        {c.text && <span>{c.text}</span>}
+      </p>
+    ))
+  }
+</div>
+
+<style>
+  .take {
+    --gold: #fcab2d;
+    --paper: #fbf3dc;
+    --paper-ink: #2a2216;
+    --calm: cubic-bezier(0.25, 0.6, 0.25, 1);
+
+    position: relative;
+  }
+
+  .take :global(.device) {
+    width: 100%;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.1),
+      0 0 0 1px rgb(252 171 45 / 0.22),
+      -26px 34px 70px -34px rgb(255 138 61 / 0.55),
+      22px -20px 60px -36px rgb(251 230 166 / 0.35),
+      0 48px 80px -34px rgb(0 0 0 / 0.85);
+  }
+
+  /* A speech bubble: warm paper, lit by the fire, with a tail toward the phone. */
+  .bubble {
+    position: absolute;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0.72em 1.05em;
+    border-radius: 1.2em;
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px rgb(90 58 20 / 0.12),
+      0 0 30px -6px rgb(252 171 45 / 0.45),
+      0 18px 36px -16px rgb(0 0 0 / 0.7);
+    font-size: clamp(14px, 0.3vw + 10px, 18px);
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #5b4a33;
+  }
+
+  .bubble::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 0.9em;
+    height: 0.9em;
+    background: inherit;
+    border-radius: 0 0 0.25em 0;
+    translate: 0 -50%;
+  }
+
+  /* Each hangs off its side of the phone by a share of the phone's width. */
+  .bubble.left {
+    left: -30%;
+  }
+
+  .bubble.left::after {
+    right: -0.32em;
+    rotate: -45deg;
+  }
+
+  .bubble.right {
+    right: -26%;
+  }
+
+  .bubble.right::after {
+    left: -0.32em;
+    rotate: 135deg;
+  }
+
+  .bubble strong {
+    font-weight: 650;
+    color: var(--paper-ink);
+  }
+
+  .bubble :global(.icon) {
+    color: #0e7369;
+  }
+
+  .bubble.good {
+    background: #e2f7e9;
+  }
+
+  .bubble.good strong {
+    color: #11633f;
+  }
+
+  .people {
+    display: inline-flex;
+  }
+
+  .people i {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-left: -7px;
+    border: 2px solid var(--paper);
+    border-radius: 50%;
+    font-size: 9.5px;
+    font-style: normal;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .people i:first-child {
+    margin-left: 0;
+  }
+
+  /* Sparks that rise off the bubble the film was heading to, like the fire's. */
+  .sparks {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+  }
+
+  .sparks i {
+    position: absolute;
+    left: calc(14% + var(--k) * 14%);
+    top: 10%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px 2px rgb(252 171 45 / 0.7);
+    opacity: 0;
+  }
+
+  /*
+   * With JavaScript: one take at a time where several share a place, and bubbles waiting for their
+   * moment. Without it everything above simply stands as written.
+   */
+  :global(.js) .take {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition:
+      opacity 600ms ease,
+      transform 900ms var(--calm);
+  }
+
+  /* The next film fades in once the last has gone, so two screens never show through each other:
+     between them, for a moment, there's only the evening. */
+  :global(.js) .take.on {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    transition:
+      opacity 900ms 450ms var(--calm),
+      transform 1300ms 450ms var(--calm);
+  }
+
+  /* A bubble floats up into place as it's said, and when the next is said it drifts on upward and
+     fades, like lantern light, so there's one thing to read at a time. */
+  :global(.js) .bubble {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+    transition:
+      opacity 500ms ease,
+      transform 500ms ease;
+  }
+
+  :global(.js) .bubble.left {
+    transform-origin: 100% 50%;
+  }
+
+  :global(.js) .bubble.right {
+    transform-origin: 0 50%;
+  }
+
+  :global(.js) .bubble.show {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 700ms 60ms var(--calm),
+      transform 900ms 60ms cubic-bezier(0.3, 1.35, 0.5, 1);
+  }
+
+  :global(.js) .bubble.gone {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.96);
+    transition:
+      opacity 900ms ease,
+      transform 1200ms var(--calm);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .take.on :global(.device) {
+      animation: take-sway 11s ease-in-out infinite;
+    }
+
+    .bubble.show .sparks i {
+      animation: take-spark 1400ms calc(200ms + var(--k) * 90ms) ease-out;
+    }
+  }
+
+  @keyframes take-sway {
+    0%, 100% { transform: translateY(0) rotate(-0.4deg); }
+    50% { transform: translateY(-8px) rotate(0.4deg); }
+  }
+
+  @keyframes take-spark {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(calc((var(--k) - 2.5) * 6px), -48px) scale(0.4); }
+  }
+
+  /* Beside a small phone there's room for a bubble's main words only. */
+  @media (max-width: 860px) {
+    .bubble {
+      padding: 8px 11px;
+      font-size: 12.5px;
+    }
+
+    .bubble > span:not(.sparks) {
+      display: none;
+    }
+
+    .bubble.left {
+      left: -40%;
+    }
+
+    .bubble.right {
+      right: -40%;
+    }
+  }
+</style>

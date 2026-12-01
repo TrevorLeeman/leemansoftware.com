@@ -1,0 +1,319 @@
+---
+// Under Wallyt's opening evening, the app shows itself a piece at a time. The evening's dusk carries
+// on down the page, with a few fireflies in it, and each of a few promises takes its turn as the
+// page scrolls to it: its words light up, and beside them one phone, held still on the screen,
+// plays that promise's film, with what happens said in speech bubbles as it happens (Take.astro).
+// public/site.js runs it.
+//
+// On a narrow screen each promise has its own phone under its words, and plays as it comes into
+// view. Without JavaScript every promise reads in full beside the first still screen, and with
+// reduced motion the films never start: the still screens and their bubbles show instead.
+import Take, { type Callout } from './Take.astro';
+
+interface Props {
+  /** The section's own id, for a link to it, and its heading's. */
+  anchor: string;
+  id: string;
+  title: string;
+  intro: string;
+  acts: {
+    title: string;
+    body: string;
+    /** The still screen and the film that plays over it (see Phone). */
+    shot: string;
+    film: string;
+    alt: string;
+    callouts: Callout[];
+  }[];
+}
+
+const { anchor, id, title, intro, acts } = Astro.props;
+
+// Where the fireflies drift, as shares of the section, and how long each takes to wander.
+const fireflies = [
+  [8, 6, 9], [22, 14, 12], [88, 9, 10], [64, 4, 13], [94, 30, 11], [4, 38, 14],
+  [48, 22, 12], [72, 46, 9], [16, 62, 13], [90, 66, 10], [36, 80, 11], [58, 88, 14],
+];
+---
+
+<section class="story" id={anchor} data-story aria-labelledby={id}>
+  <div class="flies" aria-hidden="true">
+    {fireflies.map(([x, y, long], k) => <i style={`left:${x}%;top:${y}%;animation-duration:${long}s,${(long / 3).toFixed(1)}s;animation-delay:${-k * 1.7}s,${-k * 0.9}s`} />)}
+  </div>
+
+  <header class="head" data-reveal>
+    <h2 id={id}>{title}</h2>
+    <p>{intro}</p>
+  </header>
+
+  <div class="body">
+    <ol class="chapters">
+      {
+        acts.map((a, i) => (
+          <li class:list={['chapter', { on: i === 0 }]} data-chapter>
+            <div class="words">
+              <span class="no">0{i + 1}</span>
+              <h3>{a.title}</h3>
+              <p>{a.body}</p>
+            </div>
+            <div class="here">
+              <Take shot={a.shot} film={a.film} alt={a.alt} callouts={a.callouts} on />
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="stage">
+      <div class="pool" aria-hidden="true" />
+      {acts.map((a, i) => <Take shot={a.shot} film={a.film} alt={a.alt} callouts={a.callouts} on={i === 0} />)}
+    </div>
+  </div>
+</section>
+
+<style>
+  .story {
+    --gold: #fcab2d;
+    --gold-soft: #f6c453;
+    --ember: #ff8a3d;
+    --on: #f3f7f6;
+    --on-soft: rgb(243 247 246 / 0.74);
+    --on-faint: rgb(243 247 246 / 0.14);
+    --calm: cubic-bezier(0.25, 0.6, 0.25, 1);
+    --header: 61px;
+    --screen: calc(100svh / var(--zoom, 1));
+    --stage-h: calc(var(--screen) - var(--header));
+
+    position: relative;
+    isolation: isolate;
+    overflow-x: clip;
+    padding: clamp(72px, 9vw, 150px) max(var(--gutter), (100% - var(--wide)) / 2) clamp(96px, 10vw, 180px);
+    /* The evening goes on: the dark of the road at the scene's foot, deepening, and only at the
+       very end the page's own colour. */
+    background: linear-gradient(
+      180deg,
+      #030d0c 0,
+      #051312 30%,
+      #061716 calc(100% - 180px),
+      color-mix(in oklab, #061716 45%, var(--bg)) calc(100% - 80px),
+      var(--bg) 100%
+    );
+    color: var(--on);
+  }
+
+  .flies {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 180px;
+    pointer-events: none;
+  }
+
+  .flies i {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #ffe9a3;
+    box-shadow: 0 0 10px 3px rgb(255 214 120 / 0.45);
+    opacity: 0.5;
+  }
+
+  .head {
+    max-width: 34em;
+  }
+
+  .head h2 {
+    margin: 0;
+    font-size: clamp(30px, 2.6vw + 8px, 68px);
+    font-weight: 650;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    color: var(--on);
+  }
+
+  .head p {
+    margin: clamp(14px, 1.4vw, 22px) 0 0;
+    font-size: clamp(16.5px, 0.5vw + 11px, 23px);
+    line-height: 1.55;
+    color: var(--on-soft);
+    text-wrap: pretty;
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 96px);
+  }
+
+  .chapters {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Each promise is about a screen tall, so it has the phone to itself while it's read. */
+  .chapter {
+    display: flex;
+    align-items: center;
+    min-height: calc(var(--screen) * 0.72);
+  }
+
+  .words {
+    position: relative;
+    max-width: 26em;
+    padding-left: 24px;
+  }
+
+  /* A thin rail beside each promise. The one playing burns down like a fuse as its film plays
+     (site.js sets --played), glowing like the fire. */
+  .words::before,
+  .words::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--on-faint);
+  }
+
+  .words::after {
+    background: linear-gradient(var(--gold-soft), var(--ember));
+    box-shadow: 0 0 12px rgb(252 171 45 / 0.7);
+    transform: scaleY(var(--played, 0));
+    transform-origin: 50% 0;
+    opacity: 0;
+    transition: opacity 600ms ease;
+  }
+
+  .no {
+    display: block;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--gold-soft);
+  }
+
+  .words h3 {
+    margin: 10px 0 0;
+    font-size: clamp(26px, 1.6vw + 10px, 50px);
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    color: var(--on);
+  }
+
+  .words p {
+    margin: clamp(12px, 1vw, 18px) 0 0;
+    font-size: clamp(16.5px, 0.45vw + 11px, 22px);
+    line-height: 1.55;
+    color: var(--on-soft);
+    text-wrap: pretty;
+  }
+
+  /* The phone's side: held still on the screen while the promises go by. */
+  .stage {
+    position: sticky;
+    top: var(--header);
+    align-self: start;
+    display: grid;
+    place-items: center;
+    height: var(--stage-h);
+  }
+
+  .stage > :global(.take) {
+    grid-area: 1 / 1;
+    width: clamp(220px, min(21vw, (var(--stage-h) - 120px) * 0.46), 430px);
+  }
+
+  /* The light the phone stands in: firelight from below left, moonlight from above right. */
+  .pool {
+    grid-area: 1 / 1;
+    width: 160%;
+    height: 100%;
+    z-index: -1;
+    background:
+      radial-gradient(14% 6% at 50% 84%, rgb(252 171 45 / 0.22), transparent 70%),
+      radial-gradient(24% 24% at 36% 70%, rgb(255 138 61 / 0.14), transparent 70%),
+      radial-gradient(22% 20% at 64% 28%, rgb(251 230 166 / 0.08), transparent 70%),
+      radial-gradient(30% 32% at 50% 50%, rgb(45 212 191 / 0.1), transparent 72%);
+  }
+
+  .here {
+    display: none;
+  }
+
+  /* With JavaScript, the promise not yet reached, or gone by, waits in the dark. */
+  :global(.js) .chapter .words > * {
+    transition: opacity 700ms ease;
+  }
+
+  :global(.js) .chapter:not(.on) .words > * {
+    opacity: 0.3;
+  }
+
+  :global(.js) .chapter.on .words::after {
+    opacity: 1;
+  }
+
+  :global(html:not(.js)) .stage > :global(.take:not(.on)) {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .flies i {
+      animation:
+        story-wander ease-in-out infinite alternate,
+        story-glow ease-in-out infinite;
+    }
+
+    .pool {
+      animation: story-glow-soft 6s ease-in-out infinite;
+    }
+  }
+
+  @keyframes story-wander {
+    to { translate: 34px -46px; }
+  }
+
+  @keyframes story-glow {
+    0%, 100% { opacity: 0.1; }
+    50% { opacity: 0.75; }
+  }
+
+  @keyframes story-glow-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+  }
+
+  /* On a narrow screen each promise has its phone under its words. */
+  @media (max-width: 860px) {
+    .body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stage {
+      display: none;
+    }
+
+    .chapter {
+      display: block;
+      min-height: 0;
+      padding-top: 64px;
+    }
+
+    .here {
+      display: grid;
+      justify-items: center;
+      margin-top: 40px;
+    }
+
+    .here > :global(.take) {
+      width: min(58%, 250px);
+    }
+
+    :global(.js) .chapter:not(.on) .words > * {
+      opacity: 1;
+    }
+  }
+</style>

@@ -101,6 +101,25 @@ const sitter = (x: number, face: 1 | -1) => {
 /** In the order they join the evening (the app adds them a step at a time). */
 export const friends = [sitter(872, 1), sitter(962, -1), sitter(985, -1)];
 
+// The site's evening has the whole group round the fire: the three friends and one more either
+// side, in the places the app seats a group's fourth and fifth (wallyt:
+// src/features/scenery/gathering.ts SEATS). As in the app, the second toasts a marshmallow and the
+// third waves now and then.
+export const gathered = [...friends, sitter(846, 1), sitter(1008, -1)];
+
+/** The marshmallow's stick, from the second friend's hand to over the flames. */
+export const toast = {
+  hand: { x: friends[1].x - 6, y: r(ground(friends[1].x) - 17) },
+  tip: { x: fire.x + 11, y: r(fire.y - 19) },
+};
+
+/** The third friend's waving arm, from the shoulder up. */
+export const wave = (() => {
+  const x = friends[2].x + 4;
+  const y = r(ground(friends[2].x) + 1 - 20);
+  return `M${x} ${y} L${x + 4} ${y - 8} L${x + 6} ${y - 15}`;
+})();
+
 // The cabin on its rise, with pines about it.
 const cx = 1352;
 const cw = 92;

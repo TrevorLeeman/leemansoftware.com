@@ -1,9 +1,10 @@
 ---
-// The Wallyt landscape behind Wallyt's opening stage (Reel's `scenery` slot), drawn from
+// The Wallyt landscape on Wallyt's opening (Evening.astro's `scenery` slot), drawn from
 // src/scenery.ts, which the Wallyt app's first-run screens draw from too. It's an evening away
-// with friends: a hot-air balloon over snowy mountains, a lake, and on the near shore friends round
-// a campfire under string lights, a cabin with its windows lit and its chimney smoking, and the
-// Wallyt van driving by.
+// with friends: a hot-air balloon over snowy mountains, a lake, and on the near shore five friends
+// round a campfire under string lights (two laughing at the same joke now and then, one toasting a
+// marshmallow, one waving), a cabin with its windows lit and its chimney smoking, and the Wallyt
+// van driving by.
 //
 // The van drives in from off the left and away off the right every 44 seconds, and the balloon
 // sways, its burner flaring now and then.
@@ -11,10 +12,12 @@
 // Everything is decoration (aria-hidden). The land is drawn as still SVG layers; whatever moves is
 // a small element of its own, moved only by transform and opacity, so a phone can animate it
 // without repainting the land. The pace is an evening's: slow drifts, a fire's flicker, and only a
-// few things on the move at once. public/site.js tilts the layers with the pointer on a desktop and
-// stops the motion while the stage is scrolled away; a browser with scroll-driven animations lets
-// the layers sink at different speeds as the page scrolls. With reduced motion it stands still.
-import { H, W, boat, bulbs, cabin, fire, fireflies, friends, lantern, palettes, paths, ripples, stars } from '../scenery';
+// few things on the move at once. As in the app's sign-in screen, a click on the balloon sends a
+// skydiver down to join the party by the fire, and one on the moon brings down a flying saucer
+// (src/evening/visitors.ts). public/site.js stops the motion while the stage is scrolled
+// away; a browser with scroll-driven animations brings the view in close on the friends round the
+// fire as the page scrolls on. With reduced motion it stands still.
+import { H, W, boat, bulbs, cabin, fire, fireflies, gathered, lantern, palettes, paths, ripples, stars, toast, wave } from '../scenery';
 
 const c = palettes.dusk;
 const left = (x: number) => `${+((x / W) * 100).toFixed(3)}%`;
@@ -139,6 +142,8 @@ const top = (y: number) => `${+((y / H) * 100).toFixed(3)}%`;
     </div>
 
     <div class="layer near">
+      <!-- Skydivers from the balloon dancing by the fire, behind the friends round it (src/evening/visitors.ts). -->
+      <svg class="overlay" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-party />
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
         <path d={paths.near} fill={c.near} />
         <path d={paths.reeds} fill="none" stroke={c.near} stroke-width="2.4" stroke-linecap="round" />
@@ -150,7 +155,19 @@ const top = (y: number) => `${+((y / H) * 100).toFixed(3)}%`;
         <path d={paths.tentDoor} fill="#f6c453" opacity="0.5" />
         <path d={paths.post} stroke={c.silhouette} stroke-width="4" />
         <path d={paths.lights} fill="none" stroke={c.silhouette} stroke-width="1.2" />
-        {friends.map((f) => <Fragment><path d={f.body} fill={c.silhouette} /><circle cx={f.head.cx} cy={f.head.cy} r={f.head.r} fill={c.silhouette} /></Fragment>)}
+        {
+          gathered.map((f, i) => (
+            <g class:list={['friend', `f${i}`]}>
+              <path d={f.body} fill={c.silhouette} />
+              <circle class="head" cx={f.head.cx} cy={f.head.cy} r={f.head.r} fill={c.silhouette} />
+            </g>
+          ))
+        }
+        <path class="wave" d={wave} stroke={c.silhouette} stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+        <g class="toast">
+          <path d={`M${toast.hand.x} ${toast.hand.y} L${toast.tip.x + 2} ${toast.tip.y + 1}`} stroke={c.silhouette} stroke-width="1.4" stroke-linecap="round" />
+          <rect class="mallow" x={toast.tip.x - 4} y={toast.tip.y - 3} width="6" height="5" rx="2" fill="#f6e7c8" />
+        </g>
         <path d={paths.logs} stroke="#3a2418" stroke-width="4" stroke-linecap="round" />
         <path d={cabin.roof} fill={c.roof} />
         <path d={cabin.chimney} fill={c.roof} />
@@ -175,6 +192,8 @@ const top = (y: number) => `${+((y / H) * 100).toFixed(3)}%`;
 
       {[0, 1, 2, 3].map((k) => <i class="puff" style={`left:${left(cabin.smoke.x)};top:${top(cabin.smoke.y)};animation-delay:${(k * -1.8).toFixed(1)}s`} />)}
       {fireflies.map((f) => <i class:list={['firefly', { far: f.far }]} style={`left:${left(f.x)};top:${top(f.y)};animation-delay:${f.wait}s,${(f.wait / 2).toFixed(1)}s;animation-duration:${f.long}s,${(f.long / 3).toFixed(1)}s`} />)}
+      <!-- Skydivers in the air and the moon's saucer, in front of the land (src/evening/visitors.ts). -->
+      <svg class="overlay" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-visitors />
     </div>
 
     <div class="layer front">
@@ -214,9 +233,13 @@ const top = (y: number) => `${+((y / H) * 100).toFixed(3)}%`;
   </div>
 </div>
 
+<script>
+  import '../evening/visitors';
+</script>
+
 <style>
   /*
-   * The scene fills the stage behind its words and phone. The sky's things are placed as shares of
+   * The scene fills the stage behind its words. The sky's things are placed as shares of
    * the stage; the land is a strip at the bottom with the drawing's own proportions, as wide as the
    * stage (wider on a narrow one, keeping the right-hand end, where the campfire and cabin are).
    */
@@ -329,6 +352,14 @@ const top = (y: number) => `${+((y / H) * 100).toFixed(3)}%`;
   .mid > div {
     position: absolute;
     display: block;
+  }
+
+  /* Over the whole land, in its own units; what's drawn there may go above it, into the sky. */
+  .near > .overlay {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
   }
 
   .star {
@@ -543,14 +574,16 @@ const top = (y: number) => `${+((y / H) * 100).toFixed(3)}%`;
     opacity: 0.8;
   }
 
-  /* On a phone the land is a strip at the foot of the stage, cropped to the campfire and cabin. */
+  /* On a phone the land is as tall as the room under the words allows, so it fills the foot of
+     the stage, and it's cropped to the friends round the fire, a little left of the middle. */
   @media (max-width: 860px) {
     .scenery {
-      --land-w: 860px;
+      --land-w: max(860px, calc(var(--stage-h, 100svh) * 1.55));
     }
 
     .land {
-      right: -60px;
+      right: auto;
+      left: calc(38% - var(--land-w) * 0.575);
     }
 
     .land::after {
@@ -744,9 +777,18 @@ const top = (y: number) => `${+((y / H) * 100).toFixed(3)}%`;
     .boat,
     .fire,
     .flock svg,
+    .moon,
     .van {
       pointer-events: auto;
       cursor: pointer;
+    }
+
+    .moon svg {
+      transition: scale 600ms cubic-bezier(0.3, 1.5, 0.5, 1);
+    }
+
+    .moon:hover svg {
+      scale: 1.08;
     }
 
     .balloon {
@@ -757,16 +799,11 @@ const top = (y: number) => `${+((y / H) * 100).toFixed(3)}%`;
       translate: 0 -14px;
     }
 
-    .balloon:hover .burner,
-    .balloon.boost .burner {
+    .balloon:hover .burner {
       opacity: 1;
       animation: scenery-roar 0.16s steps(2) infinite alternate;
     }
 
-    .balloon.boost {
-      translate: 0 -70px;
-      transition-duration: 900ms;
-    }
 
     .fire {
       transform-origin: 50% 100%;
@@ -894,61 +931,144 @@ const top = (y: number) => `${+((y / H) * 100).toFixed(3)}%`;
       animation: scenery-leap 0.9s linear;
     }
 
+    /* The friends round the fire: two laugh at the same joke now and then, one nods along, the
+       marshmallow turns over the flames and browns, and the friend at the back waves. */
+    .f0 .head,
+    .f3 .head {
+      animation: scenery-laugh 9s ease-in-out 2s infinite;
+    }
+
+    .f3 .head {
+      animation-delay: 2.25s;
+    }
+
+    .f4 .head {
+      animation: scenery-nod 13s ease-in-out -5s infinite;
+    }
+
+    .toast {
+      animation: scenery-turn 4s ease-in-out infinite;
+    }
+
+    .mallow {
+      animation: scenery-brown 3s ease-in-out infinite alternate;
+    }
+
+    .wave {
+      animation: scenery-wave 11s linear 5s infinite;
+    }
 
     /* While the stage is scrolled away nothing moves (site.js). */
-    :global(.reel.asleep) .scenery :not(.layer) {
+    :global(.evening.asleep) .scenery :not(.layer) {
       animation-play-state: paused;
     }
 
-    /* As the page scrolls, the far things sink slower than the near ones, as if seen from a car.
-       Only where the stage fits the screen: on a phone you scroll down to reach the land, and it
-       would sink away as you came to it. */
+    /* Scrolling on, the evening comes closer: the view settles on the friends round the fire while
+       the sky lifts away (Evening.astro holds the stage still for it, and site.js works out how far
+       to come and where the fire is on this screen). Without scroll-driven animations the stage
+       simply scrolls by. */
     @supports (animation-timeline: scroll()) {
-      @media (min-width: 861px) {
-        .scenery .land .layer {
-          animation:
-            scenery-rise 1800ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--wait, 0ms) backwards,
-            scenery-sink linear both;
-          animation-timeline: auto, scroll(root);
-          animation-range: normal, 0 100vh;
-        }
+      .land {
+        transform-origin: 57.5% 86%;
+        animation: scenery-approach both;
+        animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+        animation-timeline: scroll(root);
+        animation-range: 0 var(--runway, 90vh);
+      }
 
-        .scenery .sky {
-          --sink: 38vh;
-          animation: scenery-sink linear both;
-          animation-timeline: scroll(root);
-          animation-range: 0 100vh;
-        }
+      .land::before,
+      .land::after {
+        animation: scenery-clear linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 calc(var(--runway, 90vh) * 0.5);
+      }
 
-        .far {
-          --sink: 26vh;
-        }
-
-        .mid {
-          --sink: 16vh;
-        }
-
-        .near {
-          --sink: 7vh;
-        }
-
-        .front {
-          --sink: 0vh;
-        }
+      .sky {
+        animation: scenery-lift both;
+        animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+        animation-timeline: scroll(root);
+        animation-range: 0 var(--runway, 90vh);
       }
     }
+  }
+
+  .head,
+  .toast,
+  .wave {
+    transform-box: fill-box;
+  }
+
+  .head {
+    transform-origin: 50% 100%;
+  }
+
+  .toast {
+    transform-origin: 100% 100%;
+  }
+
+  .wave {
+    transform-origin: 0 100%;
+    opacity: 0;
+  }
+
+  @keyframes scenery-approach {
+    72%,
+    100% {
+      scale: var(--near, 2.4);
+      translate: var(--pan-x, 0px) var(--pan-y, 0px);
+    }
+  }
+
+  @keyframes scenery-clear {
+    to { opacity: 0; }
+  }
+
+  @keyframes scenery-lift {
+    72%,
+    100% {
+      translate: 0 -16%;
+      opacity: 0.7;
+    }
+  }
+
+  @keyframes scenery-laugh {
+    0%, 15%, 100% { transform: none; }
+    2.5% { transform: translateY(-1.6px) rotate(-7deg); }
+    5% { transform: translateY(-0.4px) rotate(-3deg); }
+    7.5% { transform: translateY(-1.6px) rotate(-8deg); }
+    10% { transform: translateY(-0.4px) rotate(-3deg); }
+    12.5% { transform: translateY(-1.2px) rotate(-5deg); }
+  }
+
+  @keyframes scenery-nod {
+    0%, 12%, 100% { transform: none; }
+    4% { transform: rotate(7deg); }
+    8% { transform: rotate(1deg); }
+  }
+
+  @keyframes scenery-turn {
+    0%, 100% { transform: rotate(-4deg); }
+    50% { transform: rotate(4deg); }
+  }
+
+  @keyframes scenery-brown {
+    to { fill: #e7b36f; }
+  }
+
+  @keyframes scenery-wave {
+    0% { opacity: 0; transform: rotate(0deg); }
+    3% { opacity: 1; transform: rotate(-18deg); }
+    7% { transform: rotate(20deg); }
+    11% { transform: rotate(-18deg); }
+    15% { transform: rotate(20deg); }
+    19% { opacity: 1; transform: rotate(-10deg); }
+    24%, 100% { opacity: 0; transform: rotate(0deg); }
   }
 
   @keyframes scenery-rise {
     from {
       opacity: 0;
       transform: translateY(18%);
-    }
-  }
-
-  @keyframes scenery-sink {
-    to {
-      translate: 0 var(--sink, 0);
     }
   }
 

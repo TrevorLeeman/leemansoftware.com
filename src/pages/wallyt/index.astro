@@ -3,7 +3,8 @@ import { url } from '../../url';
 import Base from '../../layouts/Base.astro';
 import SectionHead from '../../components/SectionHead.astro';
 import FeatureGrid from '../../components/FeatureGrid.astro';
-import Reel from '../../components/Reel.astro';
+import Evening from '../../components/Evening.astro';
+import Story from '../../components/Story.astro';
 import Scenery from '../../components/Scenery.astro';
 import Stats from '../../components/Stats.astro';
 import SettleDiagram from '../../components/SettleDiagram.astro';
@@ -21,7 +22,7 @@ import { company, email, organizationRef, playerCount, product, wallytOnPlay, wa
 const wallyt = product('wallyt');
 // Live on the web now; the Google Play link appears once the listing is public (wallytOnPlay).
 const app = wallyt.app!;
-const what = wallytOnPlay ? 'a free app for splitting shared costs, on the web and Android' : 'a free app for splitting shared costs that runs in your browser';
+const where = wallytOnPlay ? 'Free, with no ads. On the web and Android.' : 'Free, with no ads. It runs in your browser.';
 const description = wallytOnPlay
   ? 'Wallyt is a free app for splitting shared costs, on the web and Android: split any way, use 161 currencies, and settle up in fewer payments.'
   : 'Wallyt is a free app for splitting shared costs that runs in your browser: split any way, use 161 currencies, and settle up in fewer payments.';
@@ -29,8 +30,9 @@ const description = wallytOnPlay
 // Everything below is checked against the Wallyt app (docs/product.md, docs/decisions.md) on 2026-10-04.
 // The screens are the app's own, captured on 2026-11-29 from its demo groups in the light and the
 // dark theme (public/shots/wallyt). Each `alt` says what its screen shows.
-// The pitch, as three promises with a film of each (Reel). A callout's `at` is the second of its
-// film it belongs to: the moment the thing it names happens on the phone.
+// The page opens on the evening alone (Evening), friends round a fire, and the app shows itself
+// under it, a promise at a time as the page scrolls, with a film of each (Story). A callout's `at`
+// is the second of its film it belongs to: the moment the thing it names happens on the phone.
 const acts = [
   {
     title: 'Split with friends before they join',
@@ -79,7 +81,7 @@ const acts = [
   },
 ];
 
-// The app at a glance, under the opening. Each figure is one the page states further down.
+// The app at a glance, under the promises. Each figure is one the page states further down.
 const glance = [
   { value: '$0', label: 'to use, with no ads', icon: 'circle-dollar-sign' as const },
   { value: '161', label: 'currencies', icon: 'globe' as const },
@@ -194,23 +196,30 @@ const policies: { href: string; label: string; icon: IconName }[] = [
   }}
 >
   <section class="opening">
-    <Reel
+    <Evening
       id="top-title"
-      level={1}
       brand={{ icon: wallyt.icon, name: wallyt.name }}
       title={['Split it.', 'Settle it.']}
       shine="Stay friends."
-      intro={`Wallyt is ${what}. Add what you paid for the rent, the trip or the dinner, and everyone in the group sees the same balances.`}
-      acts={acts}
+      intro="Wallyt keeps track of who paid for what, so you can get back to the evening."
+      note={where}
     >
       <Scenery slot="scenery" />
       <Fragment slot="actions">
         <a class="button primary" href={app} rel="noopener">Sign in to Wallyt <Icon name="arrow-right" /></a>
         {wallytOnPlay && <a class="button" href={wallytPlayUrl} rel="noopener">Get it on Google Play</a>}
-        <a class="button" href="#how">How settling up works <Icon name="arrow-down" /></a>
+        <a class="aside" href="#story">See how it works <Icon name="arrow-down" size={16} /></a>
       </Fragment>
-    </Reel>
+    </Evening>
   </section>
+
+  <Story
+    anchor="story"
+    id="story-title"
+    title="Somebody always pays first."
+    intro="The cabin, the groceries, the gas for the drive. Wallyt keeps count, so nobody has to keep it in their head, and settling up takes a minute once you’re home."
+    acts={acts}
+  />
 
   <section class="wrap glance" aria-label="Wallyt at a glance">
     <Stats stats={glance} />
@@ -344,11 +353,7 @@ const policies: { href: string; label: string; icon: IconName }[] = [
     grid-template-columns: minmax(0, 54%);
   }
 
-  .opening + .glance {
-    margin-top: clamp(40px, 5vw, 64px);
-  }
-
-  .policies {
+    .policies {
     display: flex;
     flex-wrap: wrap;
     gap: 10px 28px;
@@ -375,9 +380,9 @@ const policies: { href: string; label: string; icon: IconName }[] = [
     margin-top: 28px;
   }
 
-  /* The figures under the opening, ruled off from it. */
+  /* The figures under the promises, ruled off from them. */
   .glance {
-    margin-top: clamp(56px, 7vw, 96px);
+    margin-top: clamp(24px, 3vw, 48px);
   }
 
   .glance :global(.stats) {

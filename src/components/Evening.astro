@@ -1,0 +1,264 @@
+---
+// Wallyt's opening: the evening on its own (the `scenery` slot, Scenery.astro), friends round a
+// campfire by a lake, with a few quiet words over the sky and the way in. No phone yet: the app
+// shows itself further down, a piece at a time (Story.astro).
+//
+// It fills the screen under the header. Scrolling on, the stage holds still for a moment while the
+// words step away and the view comes in close on the friends round the fire, then the page carries
+// on over it. That only happens where the browser runs scroll-driven animations and motion is
+// welcome; anywhere else the stage scrolls by like any other.
+interface Props {
+  id: string;
+  /** Over the headline: the app's icon and name. */
+  brand: { icon: string; name: string };
+  /** The headline, a line at a time, and the last line, which glows. */
+  title: string[];
+  shine: string;
+  intro: string;
+  /** A short, quieter line under the introduction. */
+  note?: string;
+}
+
+const { id, brand, title, shine, intro, note } = Astro.props;
+---
+
+<div class="evening" data-evening>
+  <div class="stage">
+    <slot name="scenery" />
+
+    <div class="words">
+      <p class="brand"><img src={brand.icon} alt="" width="48" height="48" />{brand.name}</p>
+      <h1 class="title" id={id}>
+        {title.map((line) => <span>{line} </span>)}
+        <em>{shine}</em>
+      </h1>
+      <p class="intro">{intro}</p>
+      {note && <p class="note">{note}</p>}
+      {Astro.slots.has('actions') && <div class="actions"><slot name="actions" /></div>}
+    </div>
+  </div>
+</div>
+
+<style>
+  .evening {
+    /* The stage's own colours: Wallyt's teal and its dog's gold, by firelight. */
+    --gold: #fcab2d;
+    --gold-soft: #f6c453;
+    --ember: #ff8a3d;
+    --on: #f3f7f6;
+    --on-soft: rgb(243 247 246 / 0.74);
+    --on-faint: rgb(243 247 246 / 0.16);
+    --accent: var(--gold-soft);
+    --ink: #ffffff;
+
+    /* The header's height, which the stage fills the rest of the screen under. */
+    --header: 61px;
+    /* The screen's height, in this page's own units (global.css zooms a 4K screen). */
+    --screen: calc(100svh / var(--zoom, 1));
+    --stage-h: calc(var(--screen) - var(--header));
+    /* How far the page scrolls while the stage holds still and the view comes in to the fire. */
+    --runway: calc(var(--screen) * 0.9);
+
+    position: relative;
+    color: var(--on);
+    background: #030d0c;
+  }
+
+  .stage {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    min-height: var(--stage-h);
+    overflow: hidden;
+    padding-inline: max(var(--gutter), (100% - var(--wide)) / 2);
+    /* A dusk sky: night overhead, a little light left low down. */
+    background: linear-gradient(180deg, #05100f 0%, #071c1b 42%, #0e302d 70%, #173a33 100%);
+  }
+
+  /* The words let the pointer through their empty space to the scene behind. */
+  .words {
+    max-width: min(40em, 52%);
+    padding-block: clamp(36px, calc(var(--screen) * 0.08), 140px) 0;
+    pointer-events: none;
+  }
+
+  .words > * {
+    pointer-events: auto;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 clamp(18px, 2vw, 26px);
+    font-size: clamp(20px, 1.8vw, 26px);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+  }
+
+  .brand img {
+    width: 44px;
+    height: 44px;
+    border-radius: 24%;
+    box-shadow:
+      0 0 0 1px rgb(252 171 45 / 0.35),
+      0 0 28px -4px rgb(252 171 45 / 0.45),
+      0 10px 24px -8px rgb(0 0 0 / 0.6);
+  }
+
+  .title {
+    /* As tall as the screen allows too, so a short laptop screen still shows the land under it. */
+    font-size: clamp(40px, min(4.6vw, calc(var(--screen) * 0.072)), 116px);
+    font-weight: 650;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+    text-shadow: 0 2px 30px rgb(0 0 0 / 0.35);
+  }
+
+  .title :is(span, em) {
+    display: block;
+  }
+
+  /* The last line glows like the fire: Wallyt's gold, warming slowly across the words. */
+  .title em {
+    width: fit-content;
+    font-style: normal;
+    color: var(--gold);
+    background: linear-gradient(100deg, var(--gold) 0%, #ffe3a3 30%, var(--ember) 52%, var(--gold) 72%, var(--gold) 100%) 0 0 / 260% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 24px rgb(252 171 45 / 0.25));
+    /* Room for a descender, which the clip would otherwise cut. */
+    padding-bottom: 0.08em;
+  }
+
+  .intro {
+    max-width: 26em;
+    margin: clamp(16px, 1.8vw, 24px) 0 0;
+    font-size: clamp(17px, 0.55vw + 11px, 24px);
+    line-height: 1.5;
+    color: var(--on-soft);
+    text-wrap: pretty;
+  }
+
+  .note {
+    margin: 10px 0 0;
+    font-family: var(--mono);
+    font-size: clamp(12.5px, 0.2vw + 10px, 14.5px);
+    color: rgb(243 247 246 / 0.55);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 28px;
+    margin-top: clamp(24px, 2.6vw, 36px);
+  }
+
+  /* The way in is the one thing to press: a big button in the dog's gold, the warmest thing on
+     the stage. Everything else beside it is quieter. */
+  .actions :global(.button.primary) {
+    height: clamp(50px, 1.2vw + 34px, 60px);
+    padding: 0 clamp(22px, 1vw + 12px, 30px);
+    border-radius: 12px;
+    font-size: clamp(16px, 0.3vw + 12px, 18.5px);
+    font-weight: 600;
+    gap: 10px;
+    border-color: transparent;
+    background: linear-gradient(180deg, #ffc35a, var(--gold));
+    color: #3a2203;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      0 10px 30px -10px rgb(252 171 45 / 0.8);
+  }
+
+  .actions :global(.button.primary:hover) {
+    background: linear-gradient(180deg, #ffcd70, #ffb53f);
+  }
+
+  /* Looking round first: plain words, not a button. */
+  .actions :global(.aside) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: clamp(15px, 0.2vw + 12px, 17px);
+    font-weight: 500;
+    color: var(--on-soft);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+    transition:
+      color 160ms ease,
+      text-decoration-color 160ms ease;
+  }
+
+  .actions :global(.aside:hover) {
+    color: var(--on);
+    text-decoration-color: rgb(243 247 246 / 0.5);
+  }
+
+  .actions :global(.button:not(.primary)) {
+    border-color: var(--on-faint);
+    background: rgb(5 16 15 / 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--on);
+  }
+
+  @media (max-width: 860px) {
+    .words {
+      max-width: none;
+      padding-top: 28px;
+    }
+
+    /* Room under the words for the land, which is drawn at the stage's foot. */
+    .stage {
+      padding-bottom: 200px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .title em {
+      animation: evening-warm 9s ease-in-out infinite;
+    }
+
+    /* The stage holds still under the header while the page scrolls its runway, and the words
+       step back into the sky as the view comes in to the fire (Scenery.astro). */
+    @supports (animation-timeline: scroll()) {
+      .evening::after {
+        content: '';
+        display: block;
+        height: var(--runway);
+      }
+
+      .stage {
+        position: sticky;
+        top: var(--header);
+        height: var(--stage-h);
+      }
+
+      .words {
+        animation: evening-away linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 calc(var(--runway) * 0.4);
+      }
+    }
+  }
+
+  @keyframes evening-warm {
+    0%, 15% { background-position: 100% 0; }
+    85%, 100% { background-position: 0 0; }
+  }
+
+  @keyframes evening-away {
+    to {
+      opacity: 0;
+      translate: 0 -40px;
+      visibility: hidden;
+    }
+  }
+</style>
