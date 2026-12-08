@@ -8,7 +8,7 @@ import { company, email, product } from '../../site';
   title="Wallyt privacy policy"
   eyebrow="Wallyt"
   eyebrowHref="/wallyt"
-  updated="2026-10-07"
+  updated="2026-12-07"
   product={product('wallyt')}
   description="What Wallyt collects, who can see it, who we share it with, and how to delete it."
 >
@@ -20,7 +20,9 @@ import { company, email, product } from '../../site';
     <p>
       <strong>In short:</strong> we collect what Wallyt needs to work: your name, email, the groups
       you’re in and the expenses you record. The people in your groups can see what you share with
-      them. We don’t show ads, we don’t use analytics or tracking tools, and we never sell your data.
+      them. Receipts you scan are read by Anthropic’s Claude AI, and every photo is checked on our
+      own server first. We don’t show ads, we don’t use analytics or tracking tools, and we never sell
+      your data.
     </p>
   </div>
 
@@ -51,6 +53,10 @@ import { company, email, product } from '../../site';
     <li>
       Expenses and payments: descriptions, notes, categories, amounts, currencies and the exchange
       rates used, dates, who paid and how each one is split.
+    </li>
+    <li>
+      <strong>Receipt photos</strong>, if you scan a receipt and save the expense it fills in. See
+      Scanning a receipt, below.
     </li>
     <li>A history of changes to each expense: who changed it, when, and what changed.</li>
     <li>
@@ -86,9 +92,44 @@ import { company, email, product } from '../../site';
   <h3>Photos on your phone</h3>
   <p>
     Wallyt can open your photo library so you can choose a picture for yourself, someone in a
-    group, or a group. Only the photo you choose is uploaded. On newer Android phones the library
-    includes photos backed up to Google Photos, and a photo you pick from there is downloaded to
-    your phone first. Wallyt does not use your camera.
+    group, or a group, or a receipt to scan. Only the photo you choose is uploaded. On newer Android
+    phones the library includes photos backed up to Google Photos, and a photo you pick from there
+    is downloaded to your phone first. Wallyt asks to use your camera only when you choose to take a
+    photo of a receipt.
+  </p>
+
+  <h3>Scanning a receipt</h3>
+  <p>
+    When you scan a receipt, the photo is sent to Anthropic, whose Claude AI reads the store, date,
+    items and amounts from it to fill in the expense. An item printed in shorthand may be looked up
+    on the web by the store’s name and the words printed on the receipt, never by anything about
+    you. If you save the expense, the photo is kept with it so the people in its group can check the
+    amounts against it. A receipt can show things like the last digits of a card or an address, so
+    it can only be opened by people in that group, while signed in.
+  </p>
+  <p>
+    What a store’s printed line turns out to be (that “KS LBC” at Costco is breaded chicken, say)
+    and a small drawing of each kind of item are kept and reused for everyone who scans a receipt,
+    with nothing about who scanned it. If you rename an item or pick a different drawing, that
+    choice is kept for you, and the most-picked drawing is suggested to others.
+  </p>
+
+  <h3>Checking photos</h3>
+  <p>
+    Every photo uploaded to Wallyt, of a person, a group or a receipt, is checked automatically on
+    our own server before it’s kept, and before a receipt is sent to Anthropic. The check keeps out
+    inappropriate images, and stops photos that aren’t receipts from being scanned. It runs on our
+    server, no person looks at the photo, and it keeps no copy. A photo that fails isn’t saved or
+    sent anywhere. Sending several photos that aren’t receipts pauses scanning and photo uploads
+    from your account and IP address for a little while.
+  </p>
+
+  <h3>Notifications</h3>
+  <p>
+    On Android, if you turn notifications on, your phone gives Wallyt a notification token, which
+    we keep so we can tell you when someone else adds, changes or deletes an expense or payment
+    you’re in. The token is deleted when you turn notifications off, sign out, or delete your
+    account.
   </p>
 
   <h3>Technical information</h3>
@@ -111,12 +152,15 @@ import { company, email, product } from '../../site';
     <li>To run Wallyt: show your groups, work out balances, add repeating expenses and keep the history.</li>
     <li>To sign you in, including emailing you sign-in codes.</li>
     <li>To convert between currencies at the right day’s exchange rate.</li>
+    <li>To read receipts you scan and fill in the expense from them.</li>
+    <li>To send you notifications, if you turn them on.</li>
+    <li>To check every photo before it’s kept or read, keeping out inappropriate images and spam.</li>
     <li>To keep Wallyt secure, for example by limiting repeated attempts to guess invite links.</li>
     <li>To answer you when you contact us.</li>
   </ul>
   <p>
     We don’t use your data for advertising, we don’t build profiles of you, and we don’t use it to
-    train AI models.
+    train AI models. Anthropic doesn’t use the receipts we send it to train its models either.
   </p>
 
   <h2>Who can see your information</h2>
@@ -131,8 +175,9 @@ import { company, email, product } from '../../site';
       shown in the preview. Only share an invite link with people you want in the group.
     </li>
     <li>
-      <strong>Photos</strong> are stored at addresses that can’t be guessed, but anyone who has the
-      address of a photo can open it.
+      <strong>Photos</strong> of people and groups are stored at addresses that can’t be guessed, but
+      anyone who has the address of one can open it. Receipt photos need you to be signed in and in
+      the expense’s group.
     </li>
     <li>
       <strong>Us</strong>, when we need to: to keep Wallyt running, to fix a problem you’ve asked us
@@ -172,6 +217,20 @@ import { company, email, product } from '../../site';
           <td data-label="Receives">Your sign-in request</td>
         </tr>
         <tr>
+          <td>Anthropic</td>
+          <td data-label="Why">Reads receipts you scan, looks up items printed in shorthand, and draws pictures of kinds of items</td>
+          <td data-label="Receives">
+            The receipt photo. For a lookup, the store’s name and the receipt’s printed lines, which
+            Anthropic may search the web for. For a drawing, only the kind of item, such as “eggs”.
+            Nothing from your account
+          </td>
+        </tr>
+        <tr>
+          <td>Expo and Google (Firebase Cloud Messaging)</td>
+          <td data-label="Why">Deliver notifications on Android, if you turn them on</td>
+          <td data-label="Receives">Your phone’s notification token and the notification’s text, such as “Alex added Groceries: you borrowed $12.50.”</td>
+        </tr>
+        <tr>
           <td>Frankfurter and Currency API</td>
           <td data-label="Why">Daily exchange rates</td>
           <td data-label="Receives">Only currency codes and dates, never anything about you</td>
@@ -195,7 +254,8 @@ import { company, email, product } from '../../site';
   <h2>How long we keep it</h2>
   <p>
     We keep your account for as long as you have it. Groups, expenses and their history are kept
-    until the group is deleted. When someone leaves or is removed from a group, their name, email
+    until the group is deleted, and so are receipt photos kept with an expense. A photo that fails
+    the check isn’t kept at all. When someone leaves or is removed from a group, their name, email
     address and photo stay with that group’s past expenses, so everyone else’s balances remain
     correct.
   </p>

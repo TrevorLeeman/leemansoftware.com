@@ -69,11 +69,12 @@ Encrypted in transit: **yes**. Users can request deletion: **yes**. No data is s
 | Personal info: Name | Yes | Required | App functionality, Account management |
 | Personal info: Email address | Yes | Required | App functionality, Account management |
 | Personal info: User IDs (Google account ID) | Yes | Optional (Google sign-in only) | Account management |
-| Photos and videos: Photos | Yes | Optional | App functionality |
+| Photos and videos: Photos (people's and groups' photos, receipt photos) | Yes | Optional | App functionality. Receipt photos are sent to Anthropic to be read and kept with the expense for the people in its group; every photo is checked first on Wallyt's own server |
+| Device or other IDs (the push notification token) | Yes | Optional (only with notifications on) | App functionality. Sent to Expo and Google to deliver notifications; deleted when notifications are turned off, on sign-out, or with the account |
 | Contacts (names, emails and phone numbers of the people a user adds) | Yes (only the people a user picks or types in) | Optional | App functionality |
 | Financial info: Other financial info (who owes whom) | Yes | Required | App functionality |
 | App activity: Other user-generated content (expenses, notes, group names) | Yes | Required | App functionality |
-| Location, Messages, Device IDs, Health, Web browsing, Crash logs, Diagnostics | No | | |
+| Location, Messages, Health, Web browsing, Crash logs, Diagnostics | No | | |
 
 Re-check this table against the code before submitting if anything has changed.
 
