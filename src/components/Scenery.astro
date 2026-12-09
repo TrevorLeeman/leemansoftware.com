@@ -1,1014 +1,159 @@
 ---
-// The Wallyt landscape on Wallyt's opening (Evening.astro's `scenery` slot), drawn from
-// src/scenery.ts, which the Wallyt app's first-run screens draw from too. It's an evening away
-// with friends: a hot-air balloon over snowy mountains, a lake, and on the near shore five friends
-// round a campfire under string lights (two laughing at the same joke now and then, one toasting a
-// marshmallow, one waving), a cabin with its windows lit and its chimney smoking, and the Wallyt
-// van driving by.
+// The Wallyt landscape on Wallyt's opening (Evening.astro's `scenery` slot): the Wallyt app's own
+// evening, the one behind its sign-in screen, drawn by the app's own code (src/scene, copied
+// unchanged by scripts/sync-scene.mjs, and mounted by src/scene-host/mount.tsx). It's an evening
+// away with friends: a hot-air balloon over snowy mountains, a lake with a sailboat and a dock, and
+// on the near shore five friends round a campfire under string lights, a cabin with its windows lit
+// and its chimney smoking, and the Wallyt van driving by.
 //
-// The van drives in from off the left and away off the right every 44 seconds, and the balloon
-// sways, its burner flaring now and then.
+// Everything in it answers a click as it does in the app: the balloon drops skydivers who party by
+// the fire, the moon sends saucers down with aliens up to all sorts, the fire stoked fast sets the
+// woods alight (the fire crew come), the cabin gets up and walks, the tent sends someone up a rope
+// to the balloon, the boat can be sailed, the pines send up birds, and the van can be flung about.
+// With reduced motion it stands still.
 //
-// Everything is decoration (aria-hidden). The land is drawn as still SVG layers; whatever moves is
-// a small element of its own, moved only by transform and opacity, so a phone can animate it
-// without repainting the land. The pace is an evening's: slow drifts, a fire's flicker, and only a
-// few things on the move at once. As in the app's sign-in screen, a click on the balloon sends a
-// skydiver down to join the party by the fire, and one on the moon brings down a flying saucer
-// (src/evening/visitors.ts). public/site.js stops the motion while the stage is scrolled
-// away; a browser with scroll-driven animations brings the view in close on the friends round the
-// fire as the page scrolls on. With reduced motion it stands still.
-import { H, W, boat, bulbs, cabin, fire, fireflies, gathered, lantern, palettes, paths, ripples, stars, toast, wave } from '../scenery';
+// Until the scene has drawn (and without JavaScript) a still of its land stands in for it, placed
+// where the scene puts the land. Decoration only (aria-hidden).
+import { H, W, cabin, palettes, paths } from '../scene/geometry';
 
 const c = palettes.dusk;
-const left = (x: number) => `${+((x / W) * 100).toFixed(3)}%`;
-const top = (y: number) => `${+((y / H) * 100).toFixed(3)}%`;
 ---
 
 <div class="scenery" aria-hidden="true" data-scenery>
-  <div class="layer sky">
-    {stars.map((s) => <i class:list={['star', { wide: s.wide }]} style={`left:${s.x}%;top:${s.y}%;width:${s.s}px;opacity:${s.o}`} />)}
-
-    <div class="moon">
-      <svg viewBox="0 0 60 60">
-        <defs>
-          <mask id="scenery-crescent">
-            <rect width="60" height="60" fill="#fff" />
-            <circle cx="40" cy="22" r="20" fill="#000" />
-          </mask>
-        </defs>
-        <circle cx="30" cy="30" r="22" fill="#fbe6a6" mask="url(#scenery-crescent)" />
-      </svg>
-    </div>
-
-    <div class="shooting"><i /></div>
-
-    {
-      ['c1', 'c2', 'c3'].map((k) => (
-        <div class:list={['cloud', k]}>
-          <svg viewBox="0 0 240 60">
-            <path d="M10 52 C10 38 26 32 40 36 C44 18 70 10 88 22 C100 4 136 4 148 24 C164 14 192 18 196 36 C214 32 232 40 230 52 Z" fill={c.cloud} />
-          </svg>
-        </div>
-      ))
-    }
-
-    <div class="cross bird-lane">
-      <div class="flock">
-        <svg viewBox="0 0 120 50">
-          {[[10, 30], [32, 20], [52, 10], [34, 36], [58, 30]].map(([x, y], i) => <path class="bird" style={`animation-delay:${(i * 0.13).toFixed(2)}s`} d={`M${x} ${y} q6 -6 12 0 q6 -6 12 0`} />)}
-        </svg>
-      </div>
-    </div>
-
-    <div class="balloon">
-      <svg viewBox="0 0 80 120">
-        <defs>
-          <clipPath id="scenery-envelope">
-            <path d="M40 4 C62 4 76 20 76 40 C76 60 58 72 52 84 L28 84 C22 72 4 60 4 40 C4 20 18 4 40 4 Z" />
-          </clipPath>
-          <linearGradient id="scenery-shade" x1="0" x2="1">
-            <stop offset="0" stop-color="#000" stop-opacity="0" />
-            <stop offset="0.6" stop-color="#000" stop-opacity="0" />
-            <stop offset="1" stop-color="#000" stop-opacity="0.35" />
-          </linearGradient>
-        </defs>
-        <g clip-path="url(#scenery-envelope)">
-          <rect width="80" height="90" fill="#f6c453" />
-          <path d="M14 0 C2 30 8 60 28 90 L36 90 C22 60 20 30 28 0 Z M52 0 C60 30 58 60 44 90 L52 90 C72 60 78 30 66 0 Z" fill="#2dd4bf" />
-          <path d="M28 0 C20 30 22 60 36 90 L44 90 C58 60 60 30 52 0 Z" fill="#fbf3dc" />
-          <rect width="80" height="90" fill="url(#scenery-shade)" />
-        </g>
-        <path d="M29 84 L33 100 M51 84 L47 100 M40 84 L40 100" stroke="#cfe3de" stroke-width="1" opacity="0.7" />
-        <rect x="32" y="99" width="16" height="12" rx="2" fill="#8a5a33" />
-        <rect x="32" y="99" width="16" height="3" rx="1" fill="#a66f3f" />
-        <g class="burner">
-          <ellipse cx="40" cy="92" rx="7" ry="6" fill="#ffb347" opacity="0.35" />
-          <path d="M40 84 C42.6 88 43.4 91 43 93.4 C42.6 96 41.4 97.4 40 97.4 C38.6 97.4 37.4 96 37 93.4 C36.6 91 37.4 88 40 84 Z" fill="#ff8a3d" />
-          <path d="M40 88.4 C41.4 90.6 41.8 92.4 41.5 93.8 C41.2 95.4 40.6 96.2 40 96.2 C39.4 96.2 38.8 95.4 38.5 93.8 C38.2 92.4 38.6 90.6 40 88.4 Z" fill="#ffe08a" />
-        </g>
-      </svg>
-    </div>
+  <div class="still">
+    <svg class="land" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="still-far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color={c.farTop} />
+          <stop offset="0.45" stop-color={c.far} />
+        </linearGradient>
+        <linearGradient id="still-lake" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color={c.lakeTop} />
+          <stop offset="0.12" stop-color={c.lakeMid} />
+          <stop offset="1" stop-color={c.lakeLow} />
+        </linearGradient>
+      </defs>
+      <path d={paths.far} fill="url(#still-far)" />
+      <path d={paths.snow} fill={c.snow} opacity={c.snowOpacity} />
+      <path d={paths.mid} fill={c.mid} />
+      <path d={paths.ridgePines} fill={c.mid} />
+      <path d={paths.lake} fill="url(#still-lake)" />
+      <path d={paths.waterline} fill="none" stroke={c.shine} stroke-width="1.4" opacity="0.5" />
+      <path d={paths.near} fill={c.near} />
+      <path d={paths.dock} fill={c.dock} />
+      <path d={paths.tent} fill={c.tent} />
+      <path d={paths.pines} fill={c.pine} />
+      <path d={cabin.roof} fill={c.roof} />
+      <path d={cabin.walls} fill={c.walls} />
+      {cabin.windows.map((w) => <rect x={w.x} y={w.y} width={w.w} height={w.h} rx="1.5" fill="#f6c453" />)}
+      <rect y={H - 29} width={W} height="33" fill={c.road} />
+    </svg>
   </div>
-
-  <div class="land">
-    <div class="layer far">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="scenery-far" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color={c.farTop} />
-            <stop offset="0.45" stop-color={c.far} />
-          </linearGradient>
-        </defs>
-        <path d={paths.far} fill="url(#scenery-far)" />
-        <path d={paths.snow} fill={c.snow} opacity={c.snowOpacity} />
-      </svg>
-    </div>
-
-    <div class="layer mid">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="scenery-lake" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color={c.lakeTop} />
-            <stop offset="0.12" stop-color={c.lakeMid} />
-            <stop offset="1" stop-color={c.lakeLow} />
-          </linearGradient>
-        </defs>
-        <path d={paths.mid} fill={c.mid} />
-        <path d={paths.ridgePines} fill={c.mid} />
-        <path d={paths.lake} fill="url(#scenery-lake)" data-lake />
-        <!-- Where the dock stands in the water, its far end rounded: what the boat steers round. -->
-        <path d="M580 460 L607 417 C609 408 632 408 634 417 L631 460 Z" fill="transparent" data-dock />
-        <clipPath id="scenery-lake-clip"><path d={paths.lake} /></clipPath>
-        <g clip-path="url(#scenery-lake-clip)">
-          <path d={paths.waterLines} stroke={c.shine} stroke-width="1.1" stroke-linecap="round" opacity="0.28" />
-        </g>
-        <path d={paths.waterline} fill="none" stroke={c.shine} stroke-width="1.4" opacity="0.5" />
-      </svg>
-      <!-- Reflections on the lake: a column of light, and the dock lantern's, twinkling. -->
-      {paths.glades.map((d, k) => (
-        <svg class:list={['glade', `g${k}`]} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-          <path d={d} stroke={c.shine} stroke-width="1.6" stroke-linecap="round" opacity="0.55" />
-          <path d={paths.lanternGlades[k]} stroke="#ffd98a" stroke-width="1.8" stroke-linecap="round" opacity="0.85" />
-        </svg>
-      ))}
-      {ripples.map((w) => <i class="ripple" style={`left:${left(w.x)};top:${top(w.y)};width:${left(w.w)};animation-delay:${w.wait}s`} />)}
-      <div class="boat" style={`left:${left(boat.x)};top:${top(boat.y)}`}>
-        <svg viewBox="0 0 40 46">
-          <path d="M21 2 L21 34 L36 34 Z" fill="#fbf3dc" />
-          <path d="M19 8 L19 34 L8 34 Z" fill="#f6c453" />
-          <path d="M3 36 L37 36 L32 43 L8 43 Z" fill="#8a5a33" />
-        </svg>
-      </div>
-    </div>
-
-    <div class="layer near">
-      <!-- Skydivers from the balloon dancing by the fire, behind the friends round it (src/evening/visitors.ts). -->
-      <svg class="overlay" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-party />
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-        <path d={paths.near} fill={c.near} />
-        <path d={paths.reeds} fill="none" stroke={c.near} stroke-width="2.4" stroke-linecap="round" />
-        <path d={paths.dock} fill={c.dock} />
-        <path d={paths.dockPlanks} stroke={c.plank} stroke-width="1" />
-        <path d={paths.dockPosts} stroke={c.dock} stroke-width="3" />
-        <path d={paths.pines} fill={c.pine} />
-        <path d={paths.tent} fill={c.tent} />
-        <path d={paths.tentDoor} fill="#f6c453" opacity="0.5" />
-        <path d={paths.post} stroke={c.silhouette} stroke-width="4" />
-        <path d={paths.lights} fill="none" stroke={c.silhouette} stroke-width="1.2" />
-        {
-          gathered.map((f, i) => (
-            <g class:list={['friend', `f${i}`]}>
-              <path d={f.body} fill={c.silhouette} />
-              <circle class="head" cx={f.head.cx} cy={f.head.cy} r={f.head.r} fill={c.silhouette} />
-            </g>
-          ))
-        }
-        <path class="wave" d={wave} stroke={c.silhouette} stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-        <g class="toast">
-          <path d={`M${toast.hand.x} ${toast.hand.y} L${toast.tip.x + 2} ${toast.tip.y + 1}`} stroke={c.silhouette} stroke-width="1.4" stroke-linecap="round" />
-          <rect class="mallow" x={toast.tip.x - 4} y={toast.tip.y - 3} width="6" height="5" rx="2" fill="#f6e7c8" />
-        </g>
-        <path d={paths.logs} stroke="#3a2418" stroke-width="4" stroke-linecap="round" />
-        <path d={cabin.roof} fill={c.roof} />
-        <path d={cabin.chimney} fill={c.roof} />
-        <path d={cabin.walls} fill={c.walls} />
-        {cabin.windows.map((w) => <rect x={w.x} y={w.y} width={w.w} height={w.h} rx="1.5" fill="#f6c453" />)}
-        {cabin.windows.map((w) => <path d={`M${w.x + w.w / 2} ${w.y} V${w.y + w.h} M${w.x} ${w.y + w.h / 2} H${w.x + w.w}`} stroke={c.walls} stroke-width="1.6" />)}
-        <rect x={cabin.door.x} y={cabin.door.y} width={cabin.door.w} height={cabin.door.h} rx="1.5" fill={c.door} />
-      </svg>
-
-      <i class="glow lantern" style={`left:${left(lantern.x)};top:${top(lantern.y)}`} />
-      <i class="glow hearth" style={`left:${left(fire.x)};top:${top(fire.y - 8)}`} />
-      <i class="glow home" style={`left:${left(cabin.x + cabin.w / 2)};top:${top(cabin.y - 28)}`} />
-      {bulbs.map(([x, y], i) => <i class="bulb" style={`left:${left(x)};top:${top(y + 3)};animation-delay:${(i * -0.37).toFixed(2)}s`} />)}
-
-      <div class="fire" style={`left:${left(fire.x)};top:${top(fire.y - 30)}`}>
-        <svg viewBox="0 0 30 34">
-          <path class="flame outer" d="M15 33 C4 33 2 24 7 16 C9 22 11 22 11 18 C11 10 16 6 17 0 C22 8 28 15 26 24 C25 30 21 33 15 33 Z" fill="#ff8a3d" />
-          <path class="flame inner" d="M15 33 C9 33 8 27 11 22 C12 25 14 25 14 22 C14 18 16 15 17 12 C20 17 22 22 21 27 C20 31 18 33 15 33 Z" fill="#ffd166" />
-        </svg>
-      </div>
-      {[0, 1, 2, 3, 4].map((k) => <i class="ember" style={`left:${left(fire.x + (k - 2) * 3)};top:${top(fire.y - 22)};animation-delay:${(k * -0.62).toFixed(2)}s`} />)}
-
-      {[0, 1, 2, 3].map((k) => <i class="puff" style={`left:${left(cabin.smoke.x)};top:${top(cabin.smoke.y)};animation-delay:${(k * -1.8).toFixed(1)}s`} />)}
-      {fireflies.map((f) => <i class:list={['firefly', { far: f.far }]} style={`left:${left(f.x)};top:${top(f.y)};animation-delay:${f.wait}s,${(f.wait / 2).toFixed(1)}s;animation-duration:${f.long}s,${(f.long / 3).toFixed(1)}s`} />)}
-      <!-- Skydivers in the air and the moon's saucer, in front of the land (src/evening/visitors.ts). -->
-      <svg class="overlay" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" data-visitors />
-    </div>
-
-    <div class="layer front">
-      <svg class="road" viewBox={`0 0 ${W} 40`} preserveAspectRatio="none">
-        <rect y="4" width={W} height="36" fill={c.road} />
-        <rect y="4" width={W} height="2" fill={c.roadEdge} />
-      </svg>
-      <!-- The Wallyt van: teal and cream, with a board on the roof. -->
-      <div class="cross van-lane">
-        <div class="drive">
-          <div class="van">
-            <svg viewBox="0 0 170 76">
-              <defs>
-                <linearGradient id="scenery-beam" x1="0" x2="1">
-                  <stop offset="0" stop-color="#fff3c4" stop-opacity="0.5" />
-                  <stop offset="1" stop-color="#fff3c4" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <path class="beam" d="M128 48 L170 38 L170 66 Z" fill="url(#scenery-beam)" />
-              <rect x="16" y="9" width="84" height="7" rx="3.5" fill="#f6c453" />
-              <path d="M22 16 V20 M90 16 V20" stroke="#5a3a20" stroke-width="2" />
-              <path d="M8 26 C8 22 12 20 16 20 L100 20 C108 20 114 24 117 31 L123 46 L123 62 C123 65 121 67 118 67 L11 67 C8 67 6 65 6 62 Z" fill="#fbf3dc" />
-              <path d="M6 46 L123 46 L123 62 C123 65 121 67 118 67 L11 67 C8 67 6 65 6 62 Z" fill="#0e7369" />
-              <path d="M6 44 H123" stroke="#f6c453" stroke-width="2" />
-              <rect x="16" y="26" width="22" height="14" rx="3" fill="#f6c453" opacity="0.9" />
-              <rect x="44" y="26" width="22" height="14" rx="3" fill="#f6c453" opacity="0.9" />
-              <path d="M88 26 L104 26 C107 26 109 28 110 31 L113 40 L88 40 Z" fill="#1d3a37" />
-              <rect x="117" y="50" width="6" height="6" rx="1.5" fill="#fff3c4" />
-              <rect x="6" y="50" width="4" height="6" rx="1" fill="#ff6b6b" />
-            </svg>
-            <i class="wheel" style="left:15%" />
-            <i class="wheel" style="left:57%" />
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div class="scene" data-scene></div>
 </div>
 
 <script>
-  import '../evening/visitors';
+  import '../scene-host/mount';
 </script>
 
 <style>
   /*
-   * The scene fills the stage behind its words. The sky's things are placed as shares of
-   * the stage; the land is a strip at the bottom with the drawing's own proportions, as wide as the
-   * stage (wider on a narrow one, keeping the right-hand end, where the campfire and cabin are).
+   * The scene fills the stage behind its words, as it fills the window behind the app's sign-in
+   * form: the whole land across, never less than half the stage's height of it (a tall stage crops
+   * its ends, keeping the fire), standing a little up off the stage's foot with the road under it.
    */
   .scenery {
     position: absolute;
     z-index: -1;
     inset: 0;
     overflow: hidden;
-    pointer-events: none;
-    --land-w: max(100%, 1060px);
+    container-type: size;
+    background: linear-gradient(180deg, #05100f 0%, #071c1b 42%, #0e302d 70%, #173a33 100%);
   }
 
-  .scenery {
-    /* The balloon's width. */
-    --bw: clamp(48px, 3.8vw, 96px);
-    /* When the evening's loop starts, once the land has risen into place. */
-    --start: 1.6s;
-  }
-
-  .layer {
+  .scene,
+  .still {
     position: absolute;
     inset: 0;
   }
 
-  .layer > svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  .land {
+  /* Where the scene puts its land (wallyt: Scenery.tsx, a panel's land). */
+  .still .land {
     position: absolute;
-    right: 0;
-    bottom: 0;
-    width: var(--land-w);
+    left: 50%;
+    bottom: 3.5cqh;
+    width: max(100cqw, 50cqh * 1600 / 480);
+    height: auto;
     aspect-ratio: 1600 / 480;
+    translate: -50% 0;
   }
 
-  /* The last of the sun, behind the mountains. */
-  .land::before {
+  .still::after {
     content: '';
     position: absolute;
-    inset: -70% -10% 35%;
-    background:
-      radial-gradient(42% 48% at 58% 88%, rgb(246 196 83 / 0.32), transparent 70%),
-      radial-gradient(70% 55% at 50% 100%, rgb(240 128 96 / 0.16), transparent 72%);
+    inset: auto 0 0;
+    height: 3.6cqh;
+    background: #0d1d1b;
   }
 
-  /* Words stand over the left of the land, so it's shaded there. */
-  .land::after {
+  /* Words stand over the left of the stage, so it's shaded there; clicks go through to the scene. */
+  .scenery::after {
     content: '';
     position: absolute;
     inset: 0;
+    pointer-events: none;
     background: linear-gradient(90deg, rgb(3 12 11 / 0.55), rgb(3 12 11 / 0.2) 40%, transparent 60%);
   }
 
-  /* The road along the front, and the van on it. */
-  .front {
-    top: auto;
-    height: 20%;
-  }
-
-  .front > .road {
-    position: absolute;
-    bottom: 0;
-    height: 30%;
-  }
-
-  .van-lane {
-    bottom: 12%;
-  }
-
-  .cross {
-    position: absolute;
-    left: 0;
-    width: 100%;
-  }
-
-  /* Something that crosses: a full-width lane whose contents move by the lane's own width. */
-  .cross > * {
-    width: 100%;
-  }
-
-  .van {
-    position: relative;
-    width: 10.6%;
-  }
-
-  .van svg {
-    display: block;
-    width: 100%;
-  }
-
-  .wheel {
-    position: absolute;
-    bottom: 0;
-    width: 11%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background:
-      radial-gradient(circle, #9fc2b9 0 22%, transparent 23%),
-      conic-gradient(#0b1615 0 25%, #16302c 0 50%, #0b1615 0 75%, #16302c 0);
-    translate: 0 30%;
-  }
-
-  /* Things on the land are placed by their left edge and sized as shares of its width. */
-  .near > i,
-  .near > div,
-  .mid > i,
-  .mid > div {
-    position: absolute;
-    display: block;
-  }
-
-  /* Over the whole land, in its own units; what's drawn there may go above it, into the sky. */
-  .near > .overlay {
-    position: absolute;
-    inset: 0;
-    overflow: visible;
-    pointer-events: none;
-  }
-
-  .star {
-    position: absolute;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #fff8e1;
-  }
-
-  .moon {
-    position: absolute;
-    top: 9%;
-    right: 6%;
-    width: clamp(40px, 4.4vw, 96px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgb(251 230 166 / 0.28), transparent);
-  }
-
-  .moon svg {
-    width: 100%;
-    filter: drop-shadow(0 0 10px rgb(251 230 166 / 0.5));
-  }
-
-  .cloud {
-    position: absolute;
-    left: 0;
-    width: clamp(160px, 18vw, 420px);
-    opacity: 0.1;
-  }
-
-  .c1 {
-    top: 10%;
-  }
-
-  .c2 {
-    top: 26%;
-    width: clamp(120px, 13vw, 300px);
-    opacity: 0.07;
-  }
-
-  .c3 {
-    top: 44%;
-    width: clamp(140px, 15vw, 340px);
-    opacity: 0.06;
-  }
-
-  .bird-lane {
-    top: 15%;
-  }
-
-  .flock svg {
-    display: block;
-    width: clamp(44px, 3.6vw, 80px);
-  }
-
-  .bird {
-    fill: none;
-    stroke: #cfe3de;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    opacity: 0.75;
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-  }
-
-  .balloon {
-    position: absolute;
-    top: 13%;
-    left: 52%;
-    width: var(--bw);
-  }
-
-  .balloon svg {
-    display: block;
-    width: 100%;
-    filter: drop-shadow(0 12px 18px rgb(0 0 0 / 0.35));
-  }
-
-  /* The burner's flame, in the gap between the basket and the envelope, growing from its base. */
-  .burner {
-    opacity: 0;
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-  }
-
-  .shooting {
-    position: absolute;
-    top: 6%;
-    left: 18%;
-    width: clamp(90px, 9vw, 200px);
-    rotate: 24deg;
-  }
-
-  .shooting i {
-    display: block;
-    height: 2px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, transparent, #fff8e1);
-    opacity: 0;
-  }
-
-  /* The reflections lie over the whole land, drawn in its own space; the two sets take turns. */
-  .mid > .glade {
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .glade.g1 {
-    opacity: 0;
-  }
-
-  .ripple {
-    height: 0.35%;
-    min-height: 1px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, transparent, rgb(246 220 150 / 0.5), transparent);
-    opacity: 0.4;
-  }
-
-  .boat {
-    width: 2.6%;
-    translate: -50% 0;
-  }
-
-  .boat svg {
-    display: block;
-    width: 100%;
-  }
-
-  .glow {
-    aspect-ratio: 1;
-    border-radius: 50%;
-    translate: -50% -50%;
-  }
-
-  .hearth {
-    width: 18%;
-    background: radial-gradient(closest-side, rgb(255 150 70 / 0.4), rgb(255 150 70 / 0.1) 55%, transparent);
-  }
-
-  .home {
-    width: 13%;
-    background: radial-gradient(closest-side, rgb(246 196 83 / 0.3), transparent);
-  }
-
-  .lantern {
-    width: 4%;
-    background: radial-gradient(closest-side, rgb(255 210 120 / 0.9), rgb(255 210 120 / 0.2) 30%, transparent);
-  }
-
-  .bulb {
-    width: 0.42%;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    border-radius: 50%;
-    background: #ffe08a;
-    box-shadow: 0 0 6px 2px rgb(255 214 120 / 0.6);
-  }
-
-  .bulb:nth-child(3n + 1) {
-    background: #9ff0e1;
-    box-shadow: 0 0 6px 2px rgb(45 212 191 / 0.55);
-  }
-
-  .bulb:nth-child(3n + 2) {
-    background: #ffb0a0;
-    box-shadow: 0 0 6px 2px rgb(255 140 120 / 0.5);
-  }
-
-  .fire {
-    width: 1.9%;
-    translate: -50% 0;
-  }
-
-  .fire svg {
-    display: block;
-    width: 100%;
-    overflow: visible;
-  }
-
-  .flame {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-  }
-
-  .ember {
-    width: 0.25%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #ffc46b;
-    opacity: 0;
-  }
-
-  .puff {
-    width: 2.4%;
-    aspect-ratio: 1;
-    translate: -50% 0;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgb(207 227 222 / 0.32), transparent);
-    opacity: 0;
-  }
-
-  .firefly {
-    width: 0.38%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #fff1a8;
-    box-shadow: 0 0 8px 3px rgb(255 230 120 / 0.55);
-    opacity: 0.8;
-  }
-
-  /* On a phone the land is as tall as the room under the words allows, so it fills the foot of
-     the stage, and it's cropped to the friends round the fire, a little left of the middle. */
   @media (max-width: 860px) {
-    .scenery {
-      --land-w: max(860px, calc(var(--stage-h, 100svh) * 1.55));
-    }
-
-    .land {
-      right: auto;
-      left: calc(38% - var(--land-w) * 0.575);
-    }
-
-    .land::after {
-      display: none;
-    }
-
-    .star.wide {
-      display: none;
-    }
-
-    /* The sky's things sit in the room beside the app's name and the headline's first line. */
-    .moon {
-      top: 18px;
-      right: 22px;
-      width: 40px;
-    }
-
-    .scenery {
-      --bw: 42px;
-    }
-
-    .balloon {
-      top: 148px;
-      right: 30px;
-      left: auto;
-    }
-
-
-    .bird-lane {
-      top: 104px;
-    }
-
-    .c2,
-    .c3 {
-      display: none;
-    }
-
-    .c1 {
-      top: 30px;
-      width: 150px;
-    }
-
-    .shooting {
-      top: 40px;
-      left: 30%;
-    }
-
-    .firefly.far {
-      display: none;
-    }
-
-    .van {
-      width: 13%;
+    .scenery::after {
+      background: linear-gradient(180deg, rgb(3 12 11 / 0.45), rgb(3 12 11 / 0.15) 45%, transparent 60%);
     }
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    /* The land rises into place as the page opens, the far mountains first. */
-    .land .layer {
-      animation: scenery-rise 1800ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--wait, 0ms) backwards;
+    /* The scene comes up as the page opens. */
+    .scene {
+      animation: scenery-rise 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     }
 
-    .mid {
-      --wait: 160ms;
-    }
-
-    .near,
-    .front {
-      --wait: 320ms;
-    }
-
-    .c1 {
-      animation: scenery-drift 140s linear infinite -30s;
-    }
-
-    .c2 {
-      animation: scenery-drift 190s linear infinite -95s;
-    }
-
-    .c3 {
-      animation: scenery-drift 170s linear infinite -60s;
-    }
-
-    .flock {
-      animation: scenery-cross 42s linear infinite -8s;
-    }
-
-    .flock svg {
-      animation: scenery-glide 7s ease-in-out infinite;
-    }
-
-    .bird {
-      animation: scenery-flap 1s ease-in-out infinite;
-    }
-
-    .balloon {
-      animation: scenery-float 11s ease-in-out infinite;
-    }
-
-    .burner {
-      animation: scenery-flare 11s linear infinite -4s;
-    }
-
-    .moon svg {
-      animation: scenery-breathe 8s ease-in-out infinite;
-    }
-
-    .shooting i {
-      animation: scenery-shoot 14s ease-in infinite 4s;
-    }
-
-    .star:nth-child(5n) {
-      animation: scenery-twinkle 4.2s ease-in-out infinite;
-    }
-
-    .star:nth-child(7n) {
-      animation: scenery-twinkle 5.6s ease-in-out infinite -1.7s;
-    }
-
-    .ripple {
-      animation: scenery-shimmer 7s ease-in-out infinite;
-    }
-
-    .glade {
-      animation: scenery-glint 2.4s ease-in-out infinite alternate;
-    }
-
-    .glade.g1 {
-      animation-direction: alternate-reverse;
-    }
-
-    .boat {
-      animation: scenery-bob 6s ease-in-out infinite;
-    }
-
-    .hearth {
-      animation: scenery-flicker 2.6s ease-in-out infinite;
-    }
-
-    .lantern {
-      animation: scenery-flicker 3.8s ease-in-out infinite -1s;
-    }
-
-    .home {
-      animation: scenery-breathe 6s ease-in-out infinite;
-    }
-
-    .bulb {
-      animation: scenery-twinkle 3.2s ease-in-out infinite;
-    }
-
-    .flame.outer {
-      animation: scenery-flame 0.9s ease-in-out infinite alternate;
-    }
-
-    .flame.inner {
-      animation: scenery-flame 0.6s ease-in-out infinite alternate-reverse;
-    }
-
-    .ember {
-      animation: scenery-ember 3.4s ease-out infinite;
-    }
-
-    .puff {
-      animation: scenery-smoke 7.2s ease-out infinite;
-    }
-
-    .firefly {
-      animation:
-        scenery-wander ease-in-out infinite alternate,
-        scenery-glow ease-in-out infinite;
-    }
-
-    .drive {
-      animation: scenery-drive 44s linear var(--start) infinite backwards;
-    }
-
-    .van {
-      animation: scenery-rattle 0.6s ease-in-out infinite alternate;
-    }
-
-    .wheel {
-      animation: scenery-spin 0.9s linear infinite;
-    }
-
-    /*
-     * What answers the pointer. Hover: the balloon's burner roars and it lifts, the fire flares,
-     * the boat rocks harder, and the van's lights come up. A click (site.js) goes further.
-     */
-    .balloon,
-    .boat,
-    .fire,
-    .flock svg,
-    .moon,
-    .van {
-      pointer-events: auto;
-      cursor: pointer;
-    }
-
-    .moon svg {
-      transition: scale 600ms cubic-bezier(0.3, 1.5, 0.5, 1);
-    }
-
-    .moon:hover svg {
-      scale: 1.08;
-    }
-
-    .balloon {
-      transition: translate 1400ms cubic-bezier(0.3, 0.7, 0.3, 1);
-    }
-
-    .balloon:hover {
-      translate: 0 -14px;
-    }
-
-    .balloon:hover .burner {
-      opacity: 1;
-      animation: scenery-roar 0.16s steps(2) infinite alternate;
-    }
-
-
-    .fire {
-      transform-origin: 50% 100%;
-      transition: scale 500ms cubic-bezier(0.3, 1.6, 0.5, 1);
-    }
-
-    .fire:hover,
-    :global(.roaring) > .fire {
-      scale: 1.4;
-    }
-
-    .hearth {
-      transition: scale 600ms ease;
-    }
-
-    .near:has(.fire:hover) .hearth,
-    :global(.roaring) > .hearth {
-      scale: 1.35;
-    }
-
-    :global(.roaring) > .ember {
-      animation-duration: 1.2s;
-    }
-
-    .near > :global(.spark) {
-      width: max(0.42%, 5px);
-      aspect-ratio: 1;
-      translate: -50% 0;
-      border-radius: 50%;
-      background: #ffd166;
-      box-shadow: 0 0 6px 2px rgb(255 160 60 / 0.7);
-      pointer-events: none;
-    }
-
-    .boat:hover {
-      animation-duration: 1.6s;
-    }
-
-    /* It can be picked up and sailed round the lake (site.js); it turns as it's pulled, and grows
-       from its waterline as it comes nearer. */
-    .boat {
-      cursor: grab;
-      touch-action: none;
-      transform-origin: 50% 90%;
-      transition:
-        translate 260ms ease-out,
-        rotate 400ms ease-out;
-    }
-
-    .boat.dragging {
-      cursor: grabbing;
-      transition: translate 260ms ease-out;
-    }
-
-    .boat.hop {
-      translate: -50% -40%;
-    }
-
-    .mid > :global(.wake) {
-      width: 3%;
-      aspect-ratio: 4;
-      translate: -50% 140%;
-      border: 1.5px solid rgb(191 231 234 / 0.7);
-      border-radius: 50%;
-      pointer-events: none;
-      animation: scenery-wake 1.4s ease-out both;
-    }
-
-    .flock svg {
-      transition: translate 1.2s cubic-bezier(0.2, 0.7, 0.3, 1);
-    }
-
-    .flock svg.scatter {
-      translate: 0 -46px;
-    }
-
-    .flock svg.scatter .bird {
-      animation-duration: 0.26s;
-      transition: translate 1.2s cubic-bezier(0.2, 0.7, 0.3, 1);
-    }
-
-    .flock svg.scatter .bird:nth-child(1) { translate: -14px 6px; }
-    .flock svg.scatter .bird:nth-child(2) { translate: -6px -12px; }
-    .flock svg.scatter .bird:nth-child(3) { translate: 8px -18px; }
-    .flock svg.scatter .bird:nth-child(4) { translate: -4px 14px; }
-    .flock svg.scatter .bird:nth-child(5) { translate: 16px 4px; }
-
-    .bird {
-      transition: translate 1.6s ease-in-out;
-    }
-
-    .van .beam {
-      transition: opacity 300ms ease;
-    }
-
-    .van:hover .beam {
-      opacity: 1;
-      filter: brightness(1.6);
-    }
-
-    .van {
-      transform-origin: 50% 100%;
-      transition: scale 450ms cubic-bezier(0.2, 0.7, 0.3, 1);
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      touch-action: none;
-    }
-
-    /* A click: one quick hop, the moment it's pressed. */
-    .van.hop {
-      animation: scenery-hop 0.36s linear;
-    }
-
-
-    /* Held: it squats on its springs and trembles, winding up. */
-    .van.charge {
-      scale: 1.07 0.84;
-      animation: scenery-rattle 0.06s ease-in-out infinite alternate;
-    }
-
-    /* Let go after a hold: a leap as high as the hold was long (--leap, set by site.js), a little
-       wheelie in the air, and a squash on landing. */
-    .van.leap {
-      animation: scenery-leap 0.9s linear;
-    }
-
-    /* The friends round the fire: two laugh at the same joke now and then, one nods along, the
-       marshmallow turns over the flames and browns, and the friend at the back waves. */
-    .f0 .head,
-    .f3 .head {
-      animation: scenery-laugh 9s ease-in-out 2s infinite;
-    }
-
-    .f3 .head {
-      animation-delay: 2.25s;
-    }
-
-    .f4 .head {
-      animation: scenery-nod 13s ease-in-out -5s infinite;
-    }
-
-    .toast {
-      animation: scenery-turn 4s ease-in-out infinite;
-    }
-
-    .mallow {
-      animation: scenery-brown 3s ease-in-out infinite alternate;
-    }
-
-    .wave {
-      animation: scenery-wave 11s linear 5s infinite;
-    }
-
-    /* While the stage is scrolled away nothing moves (site.js). */
-    :global(.evening.asleep) .scenery :not(.layer) {
-      animation-play-state: paused;
-    }
-
-    /* Scrolling on, the evening comes closer: the view settles on the friends round the fire while
-       the sky lifts away (Evening.astro holds the stage still for it, and site.js works out how far
-       to come and where the fire is on this screen). Without scroll-driven animations the stage
-       simply scrolls by. */
+    /* Scrolling on, the evening comes closer: the view settles on the friends round the fire
+       (Evening.astro holds the stage still for it, and site.js works out how far to come and where
+       the fire is on this screen). Without scroll-driven animations the stage simply scrolls by. */
     @supports (animation-timeline: scroll()) {
-      .land {
-        transform-origin: 57.5% 86%;
+      .scene,
+      .still {
+        transform-origin: var(--fire-x, 57.5%) var(--fire-y, 86%);
+      }
+
+      .scene {
+        animation:
+          scenery-rise 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards,
+          scenery-approach both;
+        animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1), cubic-bezier(0.45, 0, 0.3, 1);
+        animation-timeline: auto, scroll(root);
+        animation-range: normal, 0 var(--runway, 90vh);
+      }
+
+      .still {
         animation: scenery-approach both;
         animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
         animation-timeline: scroll(root);
         animation-range: 0 var(--runway, 90vh);
       }
 
-      .land::before,
-      .land::after {
+      .scenery::after {
         animation: scenery-clear linear both;
         animation-timeline: scroll(root);
         animation-range: 0 calc(var(--runway, 90vh) * 0.5);
       }
-
-      .sky {
-        animation: scenery-lift both;
-        animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
-        animation-timeline: scroll(root);
-        animation-range: 0 var(--runway, 90vh);
-      }
     }
   }
 
-  .head,
-  .toast,
-  .wave {
-    transform-box: fill-box;
-  }
-
-  .head {
-    transform-origin: 50% 100%;
-  }
-
-  .toast {
-    transform-origin: 100% 100%;
-  }
-
-  .wave {
-    transform-origin: 0 100%;
-    opacity: 0;
+  @keyframes scenery-rise {
+    from {
+      opacity: 0;
+    }
   }
 
   @keyframes scenery-approach {
@@ -1020,197 +165,8 @@ const top = (y: number) => `${+((y / H) * 100).toFixed(3)}%`;
   }
 
   @keyframes scenery-clear {
-    to { opacity: 0; }
-  }
-
-  @keyframes scenery-lift {
-    72%,
-    100% {
-      translate: 0 -16%;
-      opacity: 0.7;
-    }
-  }
-
-  @keyframes scenery-laugh {
-    0%, 15%, 100% { transform: none; }
-    2.5% { transform: translateY(-1.6px) rotate(-7deg); }
-    5% { transform: translateY(-0.4px) rotate(-3deg); }
-    7.5% { transform: translateY(-1.6px) rotate(-8deg); }
-    10% { transform: translateY(-0.4px) rotate(-3deg); }
-    12.5% { transform: translateY(-1.2px) rotate(-5deg); }
-  }
-
-  @keyframes scenery-nod {
-    0%, 12%, 100% { transform: none; }
-    4% { transform: rotate(7deg); }
-    8% { transform: rotate(1deg); }
-  }
-
-  @keyframes scenery-turn {
-    0%, 100% { transform: rotate(-4deg); }
-    50% { transform: rotate(4deg); }
-  }
-
-  @keyframes scenery-brown {
-    to { fill: #e7b36f; }
-  }
-
-  @keyframes scenery-wave {
-    0% { opacity: 0; transform: rotate(0deg); }
-    3% { opacity: 1; transform: rotate(-18deg); }
-    7% { transform: rotate(20deg); }
-    11% { transform: rotate(-18deg); }
-    15% { transform: rotate(20deg); }
-    19% { opacity: 1; transform: rotate(-10deg); }
-    24%, 100% { opacity: 0; transform: rotate(0deg); }
-  }
-
-  @keyframes scenery-rise {
-    from {
+    to {
       opacity: 0;
-      transform: translateY(18%);
     }
-  }
-
-  @keyframes scenery-drift {
-    from { transform: translateX(-30vw); }
-    to { transform: translateX(110vw); }
-  }
-
-  @keyframes scenery-cross {
-    from { transform: translateX(-12%); }
-    to { transform: translateX(104%); }
-  }
-
-  /* The van drives in from off the left in the loop's first 36%, and the road is quiet for the rest. */
-  @keyframes scenery-drive {
-    0% { transform: translateX(-14%); }
-    36%, 100% { transform: translateX(104%); }
-  }
-
-  /* The burner flares for a moment every so often. */
-  @keyframes scenery-flare {
-    0% { opacity: 0; }
-    0.5%, 1.8% { opacity: 1; }
-    1.1% { opacity: 0.55; }
-    2.6%, 3.2% { opacity: 0.9; }
-    3.6%, 100% { opacity: 0; }
-  }
-
-  @keyframes scenery-glide {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(14px); }
-  }
-
-  @keyframes scenery-flap {
-    0%, 100% { transform: scaleY(1); }
-    50% { transform: scaleY(-0.5); }
-  }
-
-  @keyframes scenery-float {
-    0%, 100% { transform: translate(0, 0) rotate(-2deg); }
-    50% { transform: translate(12px, -20px) rotate(2deg); }
-  }
-
-  @keyframes scenery-breathe {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.72; }
-  }
-
-  @keyframes scenery-shoot {
-    0% { opacity: 0; transform: translateX(-40%) scaleX(0.3); }
-    3% { opacity: 1; }
-    7%, 100% { opacity: 0; transform: translateX(160%) scaleX(1); }
-  }
-
-  @keyframes scenery-roar {
-    from { transform: scale(0.9, 1); }
-    to { transform: scale(1.12, 1.45); }
-  }
-
-  @keyframes scenery-wake {
-    from { opacity: 0.9; transform: scale(0.3); }
-    to { opacity: 0; transform: scale(2.2); }
-  }
-
-  /* Jumps fall the way things fall: an explosive push off the springs, slowing to a hang at the
-     top, then a fall that gathers speed all the way down into a squash. */
-  @keyframes scenery-leap {
-    0% { translate: 0 0; rotate: 0deg; scale: 1.07 0.84; animation-timing-function: cubic-bezier(0.2, 0, 0.4, 1); }
-    9% { translate: 0 calc(var(--leap, 60) * -0.28%); rotate: -2deg; scale: 0.92 1.14; animation-timing-function: cubic-bezier(0.25, 0.6, 0.45, 1); }
-    44% { translate: 0 calc(var(--leap, 60) * -1%); rotate: -6deg; scale: 1 1; animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
-    78% { translate: 0 0; rotate: 1deg; scale: 1.1 0.86; animation-timing-function: ease-out; }
-    90% { translate: 0 0; scale: 0.97 1.04; }
-    100% { translate: 0 0; rotate: 0deg; scale: 1 1; }
-  }
-
-  @keyframes scenery-hop {
-    0% { translate: 0 0; scale: 1 1; animation-timing-function: cubic-bezier(0.25, 0.6, 0.45, 1); }
-    42% { translate: 0 -13%; scale: 0.97 1.04; animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
-    82% { translate: 0 0; scale: 1.05 0.93; animation-timing-function: ease-out; }
-    100% { translate: 0 0; scale: 1 1; }
-  }
-
-  @keyframes scenery-glint {
-    from { opacity: 1; transform: scaleX(1); }
-    to { opacity: 0.15; transform: scaleX(1.02); }
-  }
-
-  @keyframes scenery-twinkle {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.25; }
-  }
-
-  @keyframes scenery-shimmer {
-    0%, 100% { opacity: 0.12; transform: translateX(-6%) scaleX(0.8); }
-    50% { opacity: 0.55; transform: translateX(6%) scaleX(1.1); }
-  }
-
-  @keyframes scenery-bob {
-    0%, 100% { transform: translateY(0) rotate(-3deg); }
-    50% { transform: translateY(12%) rotate(3deg); }
-  }
-
-  @keyframes scenery-flicker {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    30% { opacity: 0.78; transform: scale(0.95); }
-    55% { opacity: 0.95; transform: scale(1.04); }
-    80% { opacity: 0.82; transform: scale(0.98); }
-  }
-
-  @keyframes scenery-flame {
-    from { transform: scale(1, 1) skewX(-3deg); }
-    to { transform: scale(0.9, 1.12) skewX(4deg); }
-  }
-
-  @keyframes scenery-ember {
-    0% { opacity: 0; transform: translate(0, 0); }
-    10% { opacity: 1; }
-    100% { opacity: 0; transform: translate(14px, -900%); }
-  }
-
-  @keyframes scenery-smoke {
-    0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
-    15% { opacity: 1; }
-    100% { opacity: 0; transform: translate(160%, -260%) scale(2.6); }
-  }
-
-  @keyframes scenery-wander {
-    from { transform: translate(-600%, 400%); }
-    to { transform: translate(800%, -700%); }
-  }
-
-  @keyframes scenery-glow {
-    0%, 100% { opacity: 0.15; }
-    50% { opacity: 1; }
-  }
-
-  @keyframes scenery-rattle {
-    from { transform: translateY(0); }
-    to { transform: translateY(-1.2%); }
-  }
-
-  @keyframes scenery-spin {
-    to { transform: rotate(360deg); }
   }
 </style>

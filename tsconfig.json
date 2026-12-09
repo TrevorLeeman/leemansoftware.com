@@ -1,5 +1,19 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist"]
+  "exclude": ["dist", "src/scene"],
+  "compilerOptions": {
+    // Wallyt's evening (src/scene) is the Wallyt app's own code, copied unchanged, and type-checked
+    // in the app against React Native's types (it's left out here, above: the site draws it with
+    // React Native for Web, which has none). It reaches for some of the app's modules; these are
+    // the site's stand-ins for them (astro.config.mjs points the build the same way).
+    "paths": {
+      "@/theme": ["./src/scene-host/app.ts"],
+      "@/ui": ["./src/scene-host/app.ts"],
+      "@/api/queries": ["./src/scene-host/app.ts"],
+      "@/state/scenePreview": ["./src/scene-host/app.ts"],
+      "expo-router": ["./src/scene-host/app.ts"],
+      "expo-haptics": ["./src/scene-host/haptics.ts"]
+    }
+  }
 }

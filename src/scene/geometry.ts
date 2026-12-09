@@ -1,13 +1,13 @@
 // The Wallyt landscape's drawing: a sky over snowy mountains, a lake with a sailboat and a dock, and
 // the near shore, where friends sit round a campfire under string lights by their tent, a cabin's
-// windows glow, and the road runs along the front. Wallyt's opening stage draws it
-// (Scenery.astro), and so does the Wallyt app's sign-in and first-run screens, from a copy of this
-// file (wallyt: src/features/scenery/geometry.ts). Change one, change the other.
+// windows glow, and the road runs along the front. The first-run screens draw it
+// (Scenery.tsx), and so does Wallyt's page on leemansoftware.com, from the file this is a copy of
+// (leemansoftware.com: src/scenery.ts). Change one, change the other.
 //
-// Pure numbers and SVG path strings, with no DOM, so it runs in Astro and in React Native alike.
-// Everything is in one drawing space, W by H: a thing at (x, y) sits at x/W and y/H of the land,
-// whatever size the land is drawn at. Each colour is a role, so a theme can paint the same land as
-// a day or as a dusk.
+// Pure numbers and SVG path strings, with no app imports, so it runs anywhere (and vitest can load
+// it). Everything is in one drawing space, W by H: a thing at (x, y) sits at x/W and y/H of the
+// land, whatever size the land is drawn at. Each colour is a role, so the dark theme paints the land
+// as a dusk and the light theme as a day.
 
 export const W = 1600;
 export const H = 480;
@@ -28,7 +28,7 @@ const sample = (y: (x: number) => number, step = 10) =>
   Array.from({ length: W / step + 1 }, (_, i) => [i * step, y(i * step)] as [number, number]);
 
 // Far mountains: low on the left, where words stand over them, and tall on the right.
-const peaks: [number, number][] = [
+export const peaks: [number, number][] = [
   [0, 292], [70, 262], [130, 276], [220, 226], [290, 252], [370, 206], [440, 238], [520, 214],
   [600, 254], [690, 222], [780, 150], [850, 196], [940, 118], [1010, 176], [1080, 138],
   [1160, 204], [1240, 166], [1330, 92], [1410, 160], [1480, 132], [1560, 186], [1600, 176],
@@ -52,8 +52,23 @@ const snowOn = (list: [number, number][]) =>
 /** The rolling hills' crest. */
 export const hill = (x: number) => 334 - 46 * (x / W) + 15 * Math.sin(x / 150 + 0.5) + 7 * Math.sin(x / 53);
 
+const shore = (x: number) => 452 - 92 * smooth((x - 680) / 620) + 3.5 * Math.sin(x / 70);
+
+/**
+ * Where the tent's pitched, the shore is dug in and built up level, as a campsite's is, so the tent
+ * stands upright with its whole foot on the ground. Either side, the level blends back into the
+ * slope: soon on the fire's side, so those sitting there stay on the slope, and over a longer way
+ * uphill, where the cut is deeper.
+ */
+const pitch = { x: 1040, half: 42, down: 36, up: 70 };
+const level = shore(pitch.x);
+
 /** The near shore: low by the lake, rising to the cabin's rise on the right. */
-export const ground = (x: number) => 452 - 92 * smooth((x - 680) / 620) + 3.5 * Math.sin(x / 70);
+export const ground = (x: number) => {
+  const off = Math.abs(x - pitch.x) - pitch.half;
+  const flat = 1 - smooth(off / (x < pitch.x ? pitch.down : pitch.up));
+  return shore(x) + (level - shore(x)) * flat;
+};
 
 const pineAt = (x: number, h: number, y: number) => {
   const w = h * 0.36;
@@ -77,7 +92,7 @@ const ridgePines = Array.from({ length: 46 }, (_, i) => {
 // The campfire and who's round it: the friends face it, and the string lights run over it from a
 // post to the tent.
 export const fire = { x: 920, y: r(ground(920)) };
-export const tent = { x: 1040, y: r(ground(1040) + 2), w: 80, h: 48 };
+export const tent = { x: pitch.x, y: r(level + 2), w: 80, h: 48 };
 const post = { x: 852, top: r(ground(852) - 70) };
 const lightsFrom: [number, number] = [post.x, post.top];
 const lightsTo: [number, number] = [tent.x, tent.y - tent.h];
@@ -88,7 +103,7 @@ const onLights = (t: number): [number, number] => {
 };
 
 /** A friend sitting by the fire, facing it: head and shoulders. `face` is 1 when the fire is to their right. */
-const sitter = (x: number, face: 1 | -1) => {
+export const sitter = (x: number, face: 1 | -1) => {
   const y = ground(x) + 1;
   const lean = 3 * face;
   return {
@@ -101,24 +116,19 @@ const sitter = (x: number, face: 1 | -1) => {
 /** In the order they join the evening (the app adds them a step at a time). */
 export const friends = [sitter(872, 1), sitter(962, -1), sitter(985, -1)];
 
-// The site's evening has the whole group round the fire: the three friends and one more either
-// side, in the places the app seats a group's fourth and fifth (wallyt:
-// src/features/scenery/gathering.ts SEATS). As in the app, the second toasts a marshmallow and the
-// third waves now and then.
-export const gathered = [...friends, sitter(846, 1), sitter(1008, -1)];
-
-/** The marshmallow's stick, from the second friend's hand to over the flames. */
-export const toast = {
-  hand: { x: friends[1].x - 6, y: r(ground(friends[1].x) - 17) },
-  tip: { x: fire.x + 11, y: r(fire.y - 19) },
-};
-
-/** The third friend's waving arm, from the shoulder up. */
-export const wave = (() => {
-  const x = friends[2].x + 4;
-  const y = r(ground(friends[2].x) + 1 - 20);
-  return `M${x} ${y} L${x + 4} ${y - 8} L${x + 6} ${y - 15}`;
-})();
+/** The pines about the cabin: where each stands, how tall it is, and its drawing. */
+export const pines = [
+  { x: 1290, h: 112 },
+  { x: 1316, h: 78 },
+  { x: 1474, h: 138 },
+  { x: 1520, h: 96 },
+  { x: 1572, h: 150 },
+  { x: 1196, h: 70 },
+  { x: 1128, h: 54 },
+].map(({ x, h }) => {
+  const y = ground(x) + 2;
+  return { x, h, y, d: pineAt(x, h, y) };
+});
 
 // The cabin on its rise, with pines about it.
 const cx = 1352;
@@ -130,6 +140,8 @@ export const cabin = {
   y: cy,
   walls: `M${cx} ${cy} L${cx} ${cy - 46} L${cx + cw} ${cy - 46} L${cx + cw} ${cy} Z`,
   roof: `M${cx - 12} ${cy - 42} L${cx + cw / 2} ${cy - 84} L${cx + cw + 12} ${cy - 42} Z`,
+  /** The roof's two top edges, caught by the moon (or the sun) to lift it off the trees behind. */
+  ridge: `M${cx - 12} ${cy - 42} L${cx + cw / 2} ${cy - 84} L${cx + cw + 12} ${cy - 42}`,
   chimney: `M${cx + 64} ${cy - 64} L${cx + 64} ${cy - 92} L${cx + 76} ${cy - 92} L${cx + 76} ${cy - 55} Z`,
   windows: [
     { x: cx + 12, y: cy - 36, w: 18, h: 16 },
@@ -174,6 +186,8 @@ export const paths = {
   // Its far shore bends down into the near one, under the ground, so it never ends in an edge.
   lake: `M0 366 L560 366 C650 366 718 380 768 410 C796 427 812 446 818 ${H} L0 ${H} Z`,
   near: fill(sample(ground, 8)),
+  /** Everything above the near shore, which the lake runs on under: with the lake, the water in sight. */
+  aboveNear: `M${sample(ground, 8).map(([x, y]) => `${r(x)} ${r(y)}`).join(' L')} L${W} 0 L0 0 Z`,
   reeds: reedXs
     .map((x, i) => {
       const y = ground(x) + 2;
@@ -190,15 +204,7 @@ export const paths = {
   /** Two sets of the same reflections, shown in turn so they twinkle. */
   glades: [glade(330, 370, 448, 70, 5), glade(330, 371, 448, 70, 9)],
   lanternGlades: [glade(630, 410, 446, 16, 13), glade(630, 411, 446, 16, 17)],
-  pines: [
-    pineAt(1290, 112, ground(1290) + 2),
-    pineAt(1316, 78, ground(1316) + 2),
-    pineAt(1474, 138, ground(1474) + 2),
-    pineAt(1520, 96, ground(1520) + 2),
-    pineAt(1572, 150, ground(1572) + 2),
-    pineAt(1196, 70, ground(1196) + 2),
-    pineAt(1128, 54, ground(1128) + 2),
-  ].join(' '),
+  pines: pines.map((p) => p.d).join(' '),
   tent: `M${tent.x - tent.w / 2} ${tent.y} L${tent.x} ${r(tent.y - tent.h)} L${tent.x + tent.w / 2} ${tent.y} Z`,
   tentDoor: `M${tent.x - 12} ${tent.y} L${tent.x} ${r(tent.y - 30)} L${tent.x + 12} ${tent.y} Z`,
   post: `M${post.x} ${r(ground(post.x) + 2)} L${post.x} ${post.top}`,
@@ -268,8 +274,9 @@ export const palettes = {
     pine: '#041312',
     silhouette: '#041312',
     tent: '#0f2e2b',
-    roof: '#0d2826',
-    walls: '#0a201f',
+    roof: '#1c403c',
+    roofEdge: '#6f9d94',
+    walls: '#33291f',
     door: '#123430',
     road: '#030d0c',
     roadEdge: '#123430',
@@ -302,6 +309,7 @@ export const palettes = {
     silhouette: '#2e4a44',
     tent: '#e07a4f',
     roof: '#9c4f3a',
+    roofEdge: '#b9654c',
     walls: '#e8c79a',
     door: '#7d5a36',
     road: '#5c6b66',

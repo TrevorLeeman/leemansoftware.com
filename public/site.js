@@ -221,271 +221,39 @@ document.addEventListener('DOMContentLoaded', () => {
   dark.addEventListener('change', play);
 });
 
-// On a phone the landscape's land fills the room left under the opening's words: it's drawn as
-// tall as that room, with its mountain tops (about a quarter of the way down the drawing) coming
-// up to just under the words, however tall the phone is. Without this script the land is sized
-// from the screen's height alone (Scenery.astro). This runs before the block below, which measures
-// the land.
-document.addEventListener('DOMContentLoaded', () => {
-  const scene = document.querySelector('[data-scenery]');
-  const words = scene?.parentElement.querySelector('.words');
-  if (!words) return;
-  const narrow = matchMedia('(max-width: 860px)');
-  const fit = () => {
-    if (!narrow.matches) return scene.style.removeProperty('--land-w');
-    const room = scene.clientHeight - (words.offsetTop + words.offsetHeight) - 24;
-    const tall = room / 0.75;
-    scene.style.setProperty('--land-w', `${Math.max(860, Math.round((tall * 1600) / 480))}px`);
-  };
-  fit();
-  addEventListener('resize', fit);
-  // The words settle once their font is in; the land, and where the view comes in to, follow.
-  document.fonts?.ready.then(() => dispatchEvent(new Event('resize')));
-});
-
-// The landscape on Wallyt's opening (Scenery.astro, in Evening.astro). Its motion stops while the
-// stage is scrolled away, so a phone isn't animating what nobody sees. With reduced motion it stands
-// still.
-//
-// Scrolling on, the view comes in to the friends round the fire (Scenery.astro's CSS). How far it
-// comes in, and how far it moves to bring the fire to the middle, depend on the screen, so they're
-// measured here: close enough that the friends fill about half a wide screen's width, or most of a
-// phone's.
-//
-// Some of its things answer the pointer (their hover is in Scenery.astro's CSS; a click is here, or
-// for the balloon and the moon in src/evening/visitors.ts): the fire throws sparks, the boat hops and sends
-// rings across the lake (and can be dragged round it), the birds scatter, and the van hops (higher the longer it's held).
+// Scrolling on, the view on Wallyt's opening comes in to the friends round the fire
+// (Scenery.astro's CSS). How far it comes in, and how far it moves to bring the fire to the middle,
+// depend on the screen, so they're measured here: close enough that the friends fill about half a
+// wide screen's width, or most of a phone's. The land is where the app's scene puts it on a panel
+// (src/scene/Scenery.tsx): the whole land across, at least half the stage's height of it, its
+// middle in the middle and a little up off the stage's foot.
 document.addEventListener('DOMContentLoaded', () => {
   const scene = document.querySelector('[data-scenery]');
   if (!scene || calm) return;
-  const evening = scene.closest('.evening') ?? scene.parentElement;
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => evening.classList.toggle('asleep', !entry.isIntersecting)).observe(evening);
-  }
-
-  const land = scene.querySelector('.land');
   const aim = () => {
+    const width = scene.clientWidth;
+    const height = scene.clientHeight;
+    const landW = Math.max(width, (height * 0.5 * 1600) / 480);
+    const landH = (landW * 480) / 1600;
+    const left = (width - landW) / 2;
+    const top = height - Math.round(height * 0.035) - landH;
     // The friends and the fire, from the left-most to the tent, in the land's own units (of 1600).
-    const span = (270 / 1600) * land.offsetWidth;
-    const near = Math.max(1.6, Math.min(3.2, ((innerWidth > 860 ? 0.46 : 0.82) * scene.clientWidth) / span));
-    const x = land.offsetLeft + 0.575 * land.offsetWidth;
-    const y = land.offsetTop + 0.86 * land.offsetHeight;
+    const span = (270 / 1600) * landW;
+    const near = Math.max(1.6, Math.min(3.2, ((innerWidth > 860 ? 0.46 : 0.82) * width) / span));
+    const x = left + (920 / 1600) * landW;
+    const y = top + (412 / 480) * landH;
+    scene.style.setProperty('--fire-x', `${Math.round(x)}px`);
+    scene.style.setProperty('--fire-y', `${Math.round(y)}px`);
     scene.style.setProperty('--near', near.toFixed(3));
-    scene.style.setProperty('--pan-x', `${Math.round(scene.clientWidth * 0.5 - x)}px`);
-    // The fire comes up to a little below the middle, but the land's foot never lifts off the
+    scene.style.setProperty('--pan-x', `${Math.round(width * 0.5 - x)}px`);
+    // The fire comes up to a little below the middle, but the scene's foot never lifts off the
     // stage's.
-    const foot = y + near * (land.offsetTop + land.offsetHeight - y);
-    const lift = Math.max(scene.clientHeight * 0.62 - y, scene.clientHeight - foot);
+    const foot = y + near * (height - y);
+    const lift = Math.max(height * 0.62 - y, height - foot);
     scene.style.setProperty('--pan-y', `${Math.round(lift)}px`);
   };
   aim();
   addEventListener('resize', aim);
-
-  // A class for a moment, restarting its animation if it's already there.
-  const moment = (el, name, ms) => {
-    el.classList.remove(name);
-    void el.offsetWidth;
-    el.classList.add(name);
-    clearTimeout(el[`_${name}`]);
-    el[`_${name}`] = setTimeout(() => el.classList.remove(name), ms);
-  };
-  // Something that plays once where it's put, and then goes.
-  const spawn = (parent, className, style = {}) => {
-    const el = document.createElement('i');
-    el.className = className;
-    Object.assign(el.style, style);
-    parent.append(el);
-    return el;
-  };
-  const on = (selector, handler) => scene.querySelectorAll(selector).forEach((el) => el.addEventListener('click', () => handler(el)));
-
-  on('.fire', (fire) => {
-    const near = fire.parentElement;
-    for (let k = 0; k < 14; k++) {
-      const spark = spawn(near, 'spark', { left: fire.style.left, top: fire.style.top });
-      const angle = (-90 + (Math.random() - 0.5) * 110) * (Math.PI / 180);
-      const reach = 40 + Math.random() * 70;
-      spark
-        .animate(
-          [
-            { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-            { transform: `translate(${Math.cos(angle) * reach}px, ${Math.sin(angle) * reach}px) scale(0.3)`, opacity: 0 },
-          ],
-          { duration: 700 + Math.random() * 600, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
-        )
-        .finished.then(() => spark.remove());
-    }
-    moment(near, 'roaring', 1400);
-  });
-
-  on('.boat', (boat) => {
-    // A drag ends in a click too; that one's not a hop.
-    if (boat._dragged) return (boat._dragged = false);
-    moment(boat, 'hop', 500);
-    for (let k = 0; k < 3; k++) {
-      const ring = spawn(boat.parentElement, 'wake', { left: boat.style.left, top: boat.style.top, animationDelay: `${k * 220}ms` });
-      ring.addEventListener('animationend', () => ring.remove());
-    }
-  });
-
-  // The boat can be grabbed and sailed anywhere on the lake. Where it can go is the lake's own
-  // shape in the drawing: bow, middle and stern all have to be on the water, and against a shore it
-  // slides along it rather than stopping dead; the dock is in the way, so it goes round. It's smaller toward the far shore, leans the way it's
-  // pulled, leaves rings behind it, and drifts on a little when it's let go.
-  scene.querySelectorAll('.boat').forEach((boat) => {
-    const layer = boat.parentElement;
-    const lake = layer.querySelector('[data-lake]');
-    const dock = layer.querySelector('[data-dock]');
-    if (!lake?.isPointInFill) return;
-    const W = 1600;
-    const H = 480;
-    // How far the waterline is below the boat's top, in the land's units, at its usual size.
-    const keel = 40;
-    // On the water, and its hull (about thirty units long, at the waterline) clear of the dock.
-    const afloat = (x, y) =>
-      y > 372 &&
-      y < 446 &&
-      [-16, 0, 16].every((dx) => lake.isPointInFill(new DOMPoint(x + dx, y + 1))) &&
-      ![-15, -7, 0, 7, 15].some((dx) => dock?.isPointInFill(new DOMPoint(x + dx, y)));
-    const land = (event) => {
-      const box = layer.getBoundingClientRect();
-      return { x: ((event.clientX - box.left) / box.width) * W, y: ((event.clientY - box.top) / box.height) * H };
-    };
-    const here = { x: (parseFloat(boat.style.left) / 100) * W, y: (parseFloat(boat.style.top) / 100) * H + keel };
-    const place = (x, y) => {
-      const size = 0.78 + ((y - 372) / 74) * 0.42;
-      boat.style.left = `${(x / W) * 100}%`;
-      boat.style.top = `${((y - keel) / H) * 100}%`;
-      boat.style.scale = size.toFixed(3);
-      here.x = x;
-      here.y = y;
-    };
-    // Toward a point, as far as the water allows, a few units at a time so it can't jump the dock.
-    // Where the way straight on is blocked it turns aside, and keeps turning the same way while it's
-    // still in the way, so it works round the dock's end (even when that means going up and over
-    // first) and slides along a shore. It can't travel much further than the straight distance,
-    // so it never wanders off along a shore after a point it can't reach. Says whether it moved.
-    const turns = [20, 40, 60, 80, 100, 120].map((deg) => (deg * Math.PI) / 180);
-    let side = 0;
-    const sail = (x, y) => {
-      const from = { ...here };
-      const budget = Math.hypot(x - here.x, y - here.y) * 1.6 + 24;
-      let travelled = 0;
-      while (travelled < budget) {
-        const left = Math.hypot(x - here.x, y - here.y);
-        if (left < 0.5) break;
-        const len = Math.min(4, left);
-        const heading = Math.atan2(y - here.y, x - here.x);
-        const step = (turn) => [here.x + Math.cos(heading + turn) * len, here.y + Math.sin(heading + turn) * len];
-        let way = afloat(...step(0)) ? 0 : undefined;
-        if (way === undefined) {
-          const sides = side ? [side, -side] : [1, -1];
-          for (const sign of sides) {
-            way = turns.map((turn) => turn * sign).find((turn) => afloat(...step(turn)));
-            if (way !== undefined) break;
-          }
-        }
-        if (way === undefined) break;
-        side = way === 0 ? 0 : Math.sign(way);
-        place(...step(way));
-        travelled += len;
-      }
-      return here.x !== from.x || here.y !== from.y;
-    };
-    let grab = null;
-    let drift = 0;
-    let lastWake = 0;
-    const wake = () => {
-      const now = performance.now();
-      if (now - lastWake < 140) return;
-      lastWake = now;
-      const ring = spawn(layer, 'wake', { left: boat.style.left, top: boat.style.top, scale: boat.style.scale });
-      ring.addEventListener('animationend', () => ring.remove());
-    };
-    boat.addEventListener('pointerdown', (event) => {
-      cancelAnimationFrame(drift);
-      const at = land(event);
-      grab = { dx: here.x - at.x, dy: here.y - at.y, sx: event.clientX, sy: event.clientY, moved: false, vx: 0, vy: 0, t: performance.now() };
-      boat.setPointerCapture?.(event.pointerId);
-    });
-    boat.addEventListener('pointermove', (event) => {
-      if (!grab) return;
-      if (!grab.moved && Math.hypot(event.clientX - grab.sx, event.clientY - grab.sy) < 5) return;
-      if (!grab.moved) boat.classList.add('dragging');
-      grab.moved = true;
-      const at = land(event);
-      const was = { ...here };
-      sail(at.x + grab.dx, at.y + grab.dy);
-      const now = performance.now();
-      const dt = Math.max(16, now - grab.t);
-      grab.vx = ((here.x - was.x) / dt) * 16;
-      grab.vy = ((here.y - was.y) / dt) * 16;
-      grab.t = now;
-      boat.style.rotate = `${Math.max(-12, Math.min(12, grab.vx * 2.5)).toFixed(1)}deg`;
-      if (Math.hypot(grab.vx, grab.vy) > 0.4) wake();
-    });
-    const letGo = () => {
-      if (!grab) return;
-      const { moved } = grab;
-      let { vx, vy } = grab;
-      grab = null;
-      boat.classList.remove('dragging');
-      if (!moved) return;
-      boat._dragged = true;
-      // Drifting on a little (never more than a boat's length or so), slowing, and coming upright.
-      const speed = Math.hypot(vx, vy);
-      if (speed > 3) {
-        vx *= 3 / speed;
-        vy *= 3 / speed;
-      }
-      const step = () => {
-        vx *= 0.88;
-        vy *= 0.88;
-        boat.style.rotate = `${Math.max(-12, Math.min(12, vx * 2.5)).toFixed(1)}deg`;
-        if (Math.hypot(vx, vy) < 0.05 || !sail(here.x + vx, here.y + vy)) {
-          boat.style.rotate = '0deg';
-          return;
-        }
-        if (Math.hypot(vx, vy) > 0.4) wake();
-        drift = requestAnimationFrame(step);
-      };
-      drift = requestAnimationFrame(step);
-    };
-    boat.addEventListener('pointerup', letGo);
-    boat.addEventListener('pointercancel', letGo);
-  });
-
-  scene.querySelectorAll('.flock svg').forEach((flock) => {
-    const scatter = () => moment(flock, 'scatter', 2600);
-    flock.addEventListener('pointerenter', scatter);
-    flock.addEventListener('click', scatter);
-  });
-
-  // The van hops when it's clicked; held down, it squats on its springs, and the longer it's held
-  // (up to about a second) the higher it leaps when let go.
-  scene.querySelectorAll('.van').forEach((van) => {
-    let pressed = 0;
-    van.addEventListener('pointerdown', (event) => {
-      pressed = performance.now();
-      van.classList.add('charge');
-      van.setPointerCapture?.(event.pointerId);
-    });
-    const release = () => {
-      if (!pressed) return;
-      const held = performance.now() - pressed;
-      pressed = 0;
-      van.classList.remove('charge');
-      if (held < 220) return moment(van, 'hop', 360);
-      const power = Math.min(1, (held - 220) / 900);
-      van.style.setProperty('--leap', String(Math.round(40 + power * 100)));
-      moment(van, 'leap', 900);
-    };
-    van.addEventListener('pointerup', release);
-    van.addEventListener('pointercancel', () => {
-      pressed = 0;
-      van.classList.remove('charge');
-    });
-  });
 });
 
 // Policy pages: mark the section being read in the "On this page" column.
